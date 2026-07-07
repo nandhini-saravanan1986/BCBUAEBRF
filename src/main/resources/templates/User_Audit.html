@@ -24,100 +24,17 @@
 <script src="/webjars/datatables/1.10.19/js/dataTables.bootstrap4.min.js"
 	th:src="@{/webjars/datatables/1.10.19/js/dataTables.bootstrap4.min.js}"></script>
 <!-- Load jQuery first -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<!--<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>-->
 
-<script src="/webjars/jquery/3.6.0/jquery.min.js" th:src="@{/webjars/jquery/3.6.0/jquery.min.js}"></script>
-<script src="/webjars/bootstrap/4.6.0/js/bootstrap.bundle.min.js"
-	th:src="@{/webjars/bootstrap/4.6.0/js/bootstrap.bundle.min.js}"></script>
-<script src="/webjars/datatables.net/1.13.4/js/jquery.dataTables.min.js"
-	th:src="@{/webjars/datatables.net/1.13.4/js/jquery.dataTables.min.js}"></script>
+<!--<script src="/webjars/jquery/3.6.0/jquery.min.js" th:src="@{/webjars/jquery/3.6.0/jquery.min.js}"></script>-->
+<!--<script src="/webjars/bootstrap/4.6.0/js/bootstrap.bundle.min.js"
+	th:src="@{/webjars/bootstrap/4.6.0/js/bootstrap.bundle.min.js}"></script>-->
+<!--<script src="/webjars/datatables.net/1.13.4/js/jquery.dataTables.min.js"
+	th:src="@{/webjars/datatables.net/1.13.4/js/jquery.dataTables.min.js}"></script>-->
 
 <script th:inline="javascript">
 
 	/*<![CDATA[*/
-
-	$(document).ready(function () {
-		var userAuditLevelData = /*[[${userAuditLevels}]]*/[];
-
-		userAuditLevelData.forEach(function (item) {
-			if (item.audit_date) {
-
-				const dateObj = new Date(item.audit_date);
-				if (!isNaN(dateObj)) {
-					const yyyy = dateObj.getFullYear();
-					const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
-					const dd = String(dateObj.getDate()).padStart(2, '0');
-					item.audit_date_filter = `${yyyy}-${mm}-${dd}`;
-				} else {
-					item.audit_date_filter = '';
-				}
-			} else {
-				item.audit_date_filter = '';
-			}
-		});
-
-		var table = $('#userAuditLevelTb').DataTable({
-			destroy: true,
-			scrollCollapse: true,
-			paging: true,
-			autoWidth: false,
-			ordering: true,
-			searching: false,
-			pageLength: 20,
-			lengthChange: false,
-
-			data: userAuditLevelData,
-			columns: [
-				{data: 'audit_ref_no', title: 'Audit Ref No'},
-				{
-					data: 'audit_date',
-					title: 'Audit Date',
-					render: function (data) {
-						if (!data) return '';
-						const date = new Date(data);
-						if (isNaN(date)) return data; // fallback if not a valid date
-						return date.toLocaleDateString('en-GB'); // format: dd/mm/yyyy
-					}
-				},
-				{data: 'audit_table', title: 'Audit Table'},
-				{data: 'func_code', title: 'Function Code'},
-				{data: 'entry_user', title: 'Entry User'},
-				{data: 'event_name', title: 'Event Name'},
-				{
-					data: 'entry_time',
-					title: 'Entry Time',
-					render: function (data) {
-						if (!data) return '';
-						const time = new Date(data);
-						if (isNaN(time)) return data; // fallback if invalid time
-						return time.toLocaleTimeString('en-US', {
-							hour: '2-digit',
-							minute: '2-digit',
-							hour12: true
-						}); // Example output: "05:14 PM"
-					}
-				},
-
-				{data: 'auth_user', title: 'Auth User'},
-
-				{data: 'remarks', title: 'Remarks'}
-			]
-		});
-
-		// Date filter event
-		$('#searchDate').on('change', function () {
-			var selectedDate = $(this).val(); // yyyy-mm-dd
-
-			var filteredData = userAuditLevelData.filter(function (item) {
-				return item.audit_date_filter === selectedDate;
-			});
-
-			table.clear().rows.add(filteredData).draw();
-		});
-	});
-
-
-
 	$(function () {
 
 		/* var fromdate;
@@ -272,30 +189,7 @@
 		window.history.back();
 	}
 
-	document.addEventListener("DOMContentLoaded", function () {
-		const dateInput = document.getElementById("searchDate");
-		const today = new Date().toISOString().substr(0, 10);
-
-		// set today as default value
-		dateInput.value = today;
-
-		// disable future dates
-		dateInput.max = today;
-
-		// initial filter on load
-		filterByDate(dateInput.value);
-
-		// handle date change
-		dateInput.addEventListener("change", function () {
-			filterByDate(this.value);
-		});
-	});
-	document.getElementById("searchDate").addEventListener("change", function () {
-		const selectedDate = this.value;
-		filterByDate(selectedDate);
-	});
-
-	function filterByDate(dateString) {
+/*	function filterByDate(dateString) {
 		const table = document.getElementById("userAuditLevelTb");
 		const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
 
@@ -312,7 +206,7 @@
 				}
 			}
 		}
-	}
+	}*/
 	function downloadExcelAjax() {
 	          var selectedDate = $('#searchDate').val();
 
@@ -384,7 +278,56 @@
 	      }
 
 </script>
+ <script>
+	$(document).ready(function () {
 
+	    var table = $('#userAuditLevelTb').DataTable({
+
+	        destroy: true,
+	        pageLength: 20,
+	        paging: true,
+	        searching: true,
+	        ordering: false,
+	        lengthChange: false,
+	        info: true,
+	        autoWidth: false,
+	        scrollCollapse: true
+
+	    });
+
+	    // Date filter using DataTables
+	    $.fn.dataTable.ext.search.push(function (settings, data) {
+
+	        var selectedDate = $('#searchDate').val();
+
+	        if (selectedDate == "")
+	            return true;
+
+	        var tableDate = data[4];
+
+	        if (!tableDate)
+	            return false;
+
+	        var p = tableDate.split("-");
+
+	        if (p.length != 3)
+	            return false;
+
+	        var formatted = p[2] + "-" + p[1] + "-" + p[0];
+
+	        return formatted === selectedDate;
+
+	    });
+
+	    $('#searchDate').on('change', function () {
+
+	        table.draw();
+
+	    });
+
+	});
+	
+</script>
 <style>
         /* --- LOADER STYLES --- */
         #overlay {
@@ -421,7 +364,7 @@
         /* Card & Table Styles */
         .card-header { background-color: #376275; color: white; padding: 10px 15px; }
         .header-controls { display: flex; align-items: center; gap: 10px; }
-        .dataTables_filter { display: none; } /* Hide default search */
+		.dataTables_filter{	display:block;} /* Hide default search */
     </style>
 <style>
 	.row1 {
@@ -438,9 +381,6 @@
 		border-color: #d4d7da;
 	}
 
-	.dataTables_scrollBody {
-		overflow: unset !important;
-	}
 
 	.dataTables_wrapper .dataTables_paginate .paginate_button {
 		padding: 0px;
@@ -493,11 +433,7 @@
 		font-size: 12px;
 	}
 
-	.table-container {
-		max-height: 400px;
-		overflow-y: auto;
-		margin-top: 10px;
-	}
+
 
 	table.fixed-header-table {
 		width: 100%;
@@ -544,8 +480,16 @@
 			<div class="col-sm-12">
 				<div class="card mt-5">
 					<div class="card-header d-flex justify-content-between align-items-center"
-						style="background-color: #376275;">
-						<h4 class="mb-0" style="color:white">USER AUDIT</h4>
+					     style="background-color:#376275;">
+
+					    <!-- Left Side -->
+					    <div class="d-flex align-items-center">
+					        <div class="left-arrow-circle mr-3" onclick="goBack();" style="cursor:pointer;">
+					            <i class="fa fa-arrow-left"></i>
+					        </div>
+
+					        <h4 class="mb-0 text-white">USER AUDIT</h4>
+					    </div>
 						<div class="form-inline">
 							<label for="searchDate" class="mr-2 mb-0" style="color:white !important">Search records By
 								Date:</label>
@@ -599,12 +543,12 @@
 						</table>
 					</div>
 
-					<div class="card-footer text-center">
+				<!--	<div class="card-footer text-center">
 						<button type="button" class="custom-tab-btn" id="btnHome"
 							onclick="goHome();">Home</button>
 						<button type="button" class="custom-tab-btn" id="btnBack"
 							onclick="goBack();">Back</button>
-					</div>
+					</div>-->
 				</div>
 			</div>
 			<div class="modal fade" id="alert">
