@@ -26,6 +26,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -126,8 +127,10 @@ public class CBUAE_BRF_ReportsController {
 			@RequestParam(value = "secid", required = false) String secid,
 			@RequestParam(value = "dtltype", required = false) String dtltype,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size,
-			@RequestParam(value = "reportingTime", required = false) String reportingTime, Model md) {
+			@RequestParam(value = "reportingTime", required = false) String reportingTime, Model md,HttpServletRequest req) {
 
+		String roleid = (String) req.getSession().getAttribute("ROLEID");
+		md.addAttribute("RoleId", roleid);
 		md.addAttribute("reportid", reportid);
 		md.addAttribute("asondate", asondate);
 		md.addAttribute("fromdate", fromdate);
@@ -365,4 +368,14 @@ public class CBUAE_BRF_ReportsController {
 	public ResponseEntity<?> updateDetail(@PathVariable("reportid") String reportid, HttpServletRequest request) {
 		return regreportServices.updateReportDetails(reportid, request);
 	}
+
+	@PostMapping("/dynamicreportverify")
+	public ResponseEntity<String> handleDynamicVerification(@RequestParam("reportid") String reportid,
+			@RequestParam("reportdate") String reportdate) {
+
+		System.out.println("Report Code : " + reportid);
+		System.out.println("Report Date : " + reportdate);
+		return regreportServices.VerifyReport(reportid, reportdate);
+	}
+	
 }

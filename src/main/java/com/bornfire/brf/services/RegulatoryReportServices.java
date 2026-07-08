@@ -19,6 +19,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,10 @@ import org.springframework.web.servlet.ModelAndView;
 @ConfigurationProperties("output")
 
 public class RegulatoryReportServices {
+	
+	@Autowired
+	JdbcTemplate jdbcTemplate;
+	
 	@Autowired
 	CBUAE_BRF5_19_ReportService CBUAE_BRF5_19_ReportServices;
 
@@ -1639,7 +1644,7 @@ public class RegulatoryReportServices {
 		    case "BRF1_1":
 		        modelAndView = cbuae_brf1_1_reportservice.getViewOrEditPage(
 		                request.getParameter("acctNo"),
-		                request.getParameter("formmode"));
+		                request.getParameter("formmode"),request.getParameter("todate"));
 		        break;
 		    case "BRF1_2":
 		        modelAndView = cbuae_brf1_2_reportservice.getViewOrEditPage(
@@ -1753,4 +1758,26 @@ public class RegulatoryReportServices {
 		return response;
 	}
 
+	public ResponseEntity<String> VerifyReport(String reportId, String reportdate) {
+		logger.info("Routing POST update request for Report ID: {}", reportId);
+
+		ResponseEntity<String> response;
+		String sql;
+		int rowsAffected = 0;
+
+		switch (reportId) {
+		case "BRF1_1":
+			sql = "UPDATE CBUAE_BRF1_1_SUMMARYTABLE SET ENTITY_FLG = 'Y' WHERE REPORT_DATE = ?";
+			rowsAffected = jdbcTemplate.update(sql, reportdate);
+			break;
+
+		default:
+			return ResponseEntity.badRequest().body("Unknown action type.");
+		}
+		if (rowsAffected > 0) {
+			return ResponseEntity.ok("Success");
+		} else {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Record not found.");
+		}
+	}
 }

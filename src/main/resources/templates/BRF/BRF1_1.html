@@ -752,9 +752,9 @@ PURPOSE		: BRFREPORT
 
 		    const acctNo = elem.getAttribute("data-acctNo");
 		    const asondate = elem.getAttribute("data-asondate");
-
+		    const todate = elem.getAttribute("data-todate");
 		    // 2. Now reportId is defined and can be used in the URL
-		    location.href = `/BRF/Reports/${reportId}/Detailspage?formmode=${mode}&acctNo=${acctNo}&asondate=${asondate}`;
+		    location.href = `/BRF/Reports/${reportId}/Detailspage?formmode=${mode}&acctNo=${acctNo}&asondate=${asondate}&todate=${todate}`;
 		
 		    }
 		</script>
@@ -811,6 +811,34 @@ PURPOSE		: BRFREPORT
 				}
 
 			</script>
+<script th:inline="javascript">
+function verifyRecord() {
+    if (!confirm("Verify this record?")) return;
+
+    let reportid = /*[[${reportid}]]*/ '';
+    let reportdate = /*[[${todate}]]*/ '';
+
+    alert("Report Code : "+reportid+" Report Date : "+reportdate);
+    fetch('/BRF/Reports/dynamicreportverify', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+            'reportid': reportid,
+            'reportdate': reportdate 
+        })
+    })
+    .then(response => {
+        if (response.ok) {
+            window.location.reload(); 
+        } else {
+            alert("Failed to verify record.");
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+</script>
 </head>
 
 
@@ -853,8 +881,11 @@ PURPOSE		: BRFREPORT
 							th:if="${displaymode == 'Details'}">Summary</button>
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnDetails" onclick="showdetails();"
 							th:if="${displaymode == 'summary'}">Details</button>
+						<button type="button" class="custom-tab-btn" id="verifybtn"
+							onclick="verifyRecord()"
+							th:if="${displaymode == 'summary' and (RoleId == 'ADM-C' or RoleId == 'USR-C') and reportsummary[0].ENTITY_FLG != 'Y'}">Verify</button>
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
-							th:if="${displaymode == 'summary'}" th:attr="data-reportid=${reportid}, 
+							th:if="${displaymode == 'summary' and reportsummary[0].ENTITY_FLG == 'Y'}" th:attr="data-reportid=${reportid}, 
                      data-asondate=${asondate}, 
                      data-fromdate=${fromdate}, 
                      data-todate=${todate}, 
@@ -3229,9 +3260,11 @@ PURPOSE		: BRFREPORT
 
 				<div th:if="${displaymode == 'Details'}">
 					<div class="row">
+					
 						<div class="col-sm-12">
 							<div class="table-responsive scrollable-table-container"
 								style="border-right: 1px solid #dee2e6; ">
+									
 								<table
 									class="sticky-header-table table table-bordered table-hover table-sm table-condensed"
 									id="reportdetails">
@@ -3251,25 +3284,26 @@ PURPOSE		: BRFREPORT
 
 									<tbody style="font-family: Arial;">
 										<tr th:each="report: ${reportdetails}">
-											<td>
-											    <a data-toggle="tooltip" class="editrec" title="Click to Edit this Record">
+											<td>											
+											    <a th:if="${RoleId == 'ADM-M' or RoleId == 'USR-M'}" data-toggle="tooltip" class="editrec" title="Click to Edit this Record">
 											        <i class="fas fa-edit" style="color: black; cursor:pointer;"
 											           th:attr="data-reportid=${reportid}, 
-											                    data-acctNo=${report.acctNumber}, 
-											                    data-asondate=${#dates.format(report.reportDate, 'dd-MM-yyyy')},
+											                    data-acctNo=${report.ACCT_NUMBER}, 
+											                    data-asondate=${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')},
+											                     data-todate=${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')},
 											                    data-type=${type}"
 											           onclick="openBRF1Detail(this, 'edit')">
 											        </i>
 											    </a>
 											</td>
-											<td th:text="${report.custId}"></td>
-											<td th:text="${report.acctNumber}"></td>
-											<td th:text="${report.acctName}"></td>
-											<td th:text="${#numbers.formatDecimal(report.acctBalanceInAed, 1, 3, 'POINT')}"
+											<td th:text="${report.CUST_ID}"></td>
+											<td th:text="${report.ACCT_NUMBER}"></td>
+											<td th:text="${report.ACCT_NAME}"></td>
+											<td th:text="${#numbers.formatDecimal(report.ACCT_BALANCE_IN_AED, 1, 3, 'POINT')}"
 												style="text-align: right;"></td>
-											<td style="text-align:left;" th:text="${report.rowId}"></td>
-											<td th:text="${report.columnId}"></td>
-											<td th:text="${#dates.format(report.reportDate, 'dd-MM-yyyy')}"></td>
+											<td style="text-align:left;" th:text="${report.ROW_ID}"></td>
+											<td th:text="${report.COLUMN_ID}"></td>
+											<td th:text="${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')}"></td>
 
 										</tr>
 									</tbody>
@@ -3291,7 +3325,7 @@ PURPOSE		: BRFREPORT
 							<div class="row formline" style="margin-top:10px;">
 								<label class="col-sm-2">Customer ID</label>
 								<div class="col-sm-3">
-									<input type="text" th:field="*{custId}" class="form-control form-control-sm"
+									<input type="text" th:value="*{CUST_ID}" class="form-control form-control-sm"
 										readonly />
 								</div>
 
@@ -3299,7 +3333,7 @@ PURPOSE		: BRFREPORT
 
 								<label class="col-sm-2">Account Number</label>
 								<div class="col-sm-3">
-									<input type="text" th:field="*{acctNumber}" name="acctNumber"
+									<input type="text" th:value="*{ACCT_NUMBER}" name="acctNumber"
 										class="form-control form-control-sm" readonly />
 								</div>
 							</div>
@@ -3307,7 +3341,7 @@ PURPOSE		: BRFREPORT
 							<div class="row formline" style="margin-top:10px;">
 								<label class="col-sm-2">Account Name</label>
 								<div class="col-sm-3">
-									<input type="text" th:field="*{acctName}" class="form-control form-control-sm"
+									<input type="text" th:value="*{ACCT_NAME}" class="form-control form-control-sm"
 										readonly />
 								</div>
 
@@ -3315,7 +3349,7 @@ PURPOSE		: BRFREPORT
 
 								<label class="col-sm-2">Account Balance</label>
 								<div class="col-sm-3">
-									<input type="number" step="0.01" name="acctBalanceInAed" th:field="*{acctBalanceInAed}"
+									<input type="number" step="0.01" name="acctBalanceInAed" th:value="*{ACCT_BALANCE_IN_AED}"
 										class="form-control form-control-sm" style="text-align:right;" />
 								</div>
 							</div>
@@ -3323,7 +3357,7 @@ PURPOSE		: BRFREPORT
 							<div class="row formline" style="margin-top:10px;">
 								<label class="col-sm-2">Row ID</label>
 								<div class="col-sm-3">
-									<input type="text" th:field="*{rowId}" class="form-control form-control-sm"
+									<input type="text" th:value="*{ROW_ID}" class="form-control form-control-sm"
 										readonly />
 								</div>
 
@@ -3331,7 +3365,7 @@ PURPOSE		: BRFREPORT
 
 								<label class="col-sm-2">Column ID</label>
 								<div class="col-sm-3">
-									<input type="text" th:field="*{columnId}" class="form-control form-control-sm"
+									<input type="text" th:value="*{COLUMN_ID}" class="form-control form-control-sm"
 										readonly />
 								</div>
 							</div>
@@ -3340,7 +3374,7 @@ PURPOSE		: BRFREPORT
 								<label class="col-sm-2">Report Date</label>
 								<div class="col-sm-3">
 									<input type="date" name="reportDate" class="form-control form-control-sm" readonly
-										th:value="${#dates.format(BRF1.reportDate, 'yyyy-MM-dd')}" />
+										th:value="${#dates.format(BRF1.REPORT_DATE, 'yyyy-MM-dd')}" />
 								</div>
 							</div>
 
@@ -3487,8 +3521,9 @@ PURPOSE		: BRFREPORT
 				      pageLength: 100,
 				      fixedHeader: true, // ✅ You can simply set it to true
 					  // ✅ Column width settings
+					  order: [],
 					   columnDefs: [
-					     { width: "60px", targets: 0 },   // Edit icon column
+					     { width: "60px",orderable: false, targets: 0 },   // Edit icon column
 					     { width: "150px", targets: 1 }  ,  // S No column
 						 { width: "300px", targets: 7 }    // S No column
 					   ],
