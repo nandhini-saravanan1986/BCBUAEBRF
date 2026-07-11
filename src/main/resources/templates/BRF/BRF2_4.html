@@ -333,40 +333,32 @@ PURPOSE		: BRFREPORT
 		//to fetch summary from the database - called from the summary button
 		function showdetails() {
 
-			var Callurl;
-			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static',keyboard: false});
-								loader.show();
-			Callurl = /*[[@{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version})}]]*/
-				location.href = Callurl;
-			console.log(Callurl);
-			/*  $.ajax({
-				 type: 'get',
-				 url: Callurl,
-				 beforeSend: function () {
-					 $('#loader').modal('show'); // 🔄 Show loader
-				 },
-				 success: function (data) {
-					 $('.content').html(data);
-					 //$("#detailsbtn").addClass("active");
-					 //tablepagination();
-				 },
-				 complete: function () {
-					 $('#loader').modal('hide'); 
-				 },
-				 error: function () {
-					   $('#loader').modal('hide');
-					 alert("Something went wrongss. Please try again.");
-				   
-				 }
-			 }); */
+		    var Callurl;
+
+		    $('#loader').modal({
+		        backdrop: 'static',
+		        keyboard: false
+		    });
+
+		    $('#loader').modal('show');
+
+		    Callurl = /*[[@{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version})}]]*/
+
+		    location.href = Callurl;
 		}
 
 		function showsummary() {
-			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static',keyboard: false});
-			loader.show();
-			var Callurl = /*[[@{'/Reports/' + ${reportid} (dtltype='report', fromdate=${fromdate}, todate=${todate}, type=${type},version=${version}, asondate=${asondate})}]]*/
-				location.href = Callurl;
 
+		    $('#loader').modal({
+		        backdrop: 'static',
+		        keyboard: false
+		    });
+
+		    $('#loader').modal('show');
+
+		    var Callurl = /*[[@{'/Reports/' + ${reportid}(dtltype='report',fromdate=${fromdate},todate=${todate},type=${type},version=${version},asondate=${asondate})}]]*/
+
+		    location.href = Callurl;
 		}
 	</script>
 
@@ -617,8 +609,12 @@ PURPOSE		: BRFREPORT
 						// Handle Yes button
 						document.querySelector('.yes-btn').onclick = function() {
 							$('#cellresultModal').modal('hide');
-							var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static',keyboard: false});
-												loader.show();
+							$('#loader').modal({
+							    backdrop:'static',
+							    keyboard:false
+							});
+
+							$('#loader').modal('show');
 
 							var Callurl = /*[[@{'/Reports/' + ${reportid} + '/Details'(asondate=${asondate}, fromdate=${fromdate}, todate=${todate}, currency=${currency}, dtltype=${dtltype},type=${type},version=${version})}]]*/ "";
 							Callurl += "&filter=" + encodeURIComponent(rowId + "," + columnId);
@@ -630,8 +626,55 @@ PURPOSE		: BRFREPORT
 					}
 				}
 			</script>
+			<script>
+				function openBRF1Detail(elem, mode) {
+				    
+				    // 1. Get reportId from the element
+				    var reportId = elem.getAttribute('data-reportid'); 
+				    
+				    var type = elem.getAttribute('data-type');   
 
+				    if (type === "ARCHIVAL") {
+				        showResultModal('BRF', "Archived Data cannot be modified");
+				        return;
+				    }           
 
+				    const acctNo = elem.getAttribute("data-acctNo");
+				    const asondate = elem.getAttribute("data-asondate");
+				    const todate = elem.getAttribute("data-todate");
+				    // 2. Now reportId is defined and can be used in the URL
+				    location.href = `/BRF/Reports/${reportId}/Detailspage?formmode=${mode}&acctNo=${acctNo}&asondate=${asondate}&todate=${todate}`;
+				
+				    }
+				</script>
+			<script th:inline="javascript">
+			function verifyRecord() {
+			    if (!confirm("Verify this record?")) return;
+
+			    let reportid = /*[[${reportid}]]*/ '';
+			    let reportdate = /*[[${todate}]]*/ '';
+
+			    alert("Report Code : "+reportid+" Report Date : "+reportdate);
+			    fetch('/BRF/Reports/dynamicreportverify', {
+			        method: 'POST',
+			        headers: {
+			            'Content-Type': 'application/x-www-form-urlencoded',
+			        },
+			        body: new URLSearchParams({
+			            'reportid': reportid,
+			            'reportdate': reportdate 
+			        })
+			    })
+			    .then(response => {
+			        if (response.ok) {
+			            window.location.reload(); 
+			        } else {
+			            alert("Failed to verify record.");
+			        }
+			    })
+			    .catch(error => console.error('Error:', error));
+			}
+			</script>
 
 
 </head>
@@ -675,18 +718,39 @@ PURPOSE		: BRFREPORT
 							th:if="${displaymode == 'Details'}">Summary</button>
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnDetails" onclick="showdetails();"
 							th:if="${displaymode == 'summary'}">Details</button>
-						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
-							th:if="${displaymode == 'summary'}" th:attr="data-reportid=${reportid}, 
-	                     data-asondate=${asondate}, 
-	                     data-fromdate=${fromdate}, 
-	                     data-todate=${todate}, 
-	                     data-currency=${currency},  
-	                     data-dtltype=${dtltype}, 
-	                     data-filename='BRF2_4.xls',
-	                     data-type=${type},
-	                     data-version=${version}" onclick="downloadfile(this);">
-							<i class="fa fa-download"></i>
-						</button>
+							<button type="button"
+							        class="custom-tab-btn"
+							        id="verifybtn"
+							        onclick="verifyRecord()"
+							        th:if="${displaymode == 'summary'
+							                and !#lists.isEmpty(reportsummary)
+							                and (session.ROLEID == 'ADM-C' or session.ROLEID == 'USR-C')
+							                and reportsummary[0].ENTITY_FLG != 'Y'}">
+							    Verify
+							</button>
+							<button type="button"
+							        class="custom-tab-btn"
+							        id="custom-tab-btnAdd"
+							        th:if="${displaymode == 'summary'
+							                and !#lists.isEmpty(reportsummary)
+							                and reportsummary[0].ENTITY_FLG == 'Y'}"
+
+							        th:attr="
+							            data-reportid=${reportid},
+							            data-asondate=${asondate},
+							            data-fromdate=${fromdate},
+							            data-todate=${todate},
+							            data-currency=${currency},
+							            data-dtltype=${dtltype},
+							            data-filename='BRF2_4.xls',
+							            data-type=${type},
+							            data-version=${version}"
+
+							        onclick="downloadfile(this);">
+
+							    <i class="fa fa-download"></i>
+
+							</button>
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
 							th:if="${displaymode == 'Details'}" onclick="startReport(this);" th:attr="
 			    data-fromdate=${fromdate},
@@ -2629,19 +2693,28 @@ PURPOSE		: BRFREPORT
 									<tbody style="font-family: Arial;">
 										<tr th:each="report: ${reportdetails}">
 											<td>
-												<a data-toggle="tooltip" class="editrec"
+											<a th:if="${RoleId == 'ADM-M' or RoleId == 'USR-M'}" data-toggle="tooltip" class="editrec"
 													title="Click to Edit this Record">
-													<i class="fas fa-edit" onclick="editRecord(this)"></i>
+													<!--<i class="fas fa-edit" onclick="editRecord(this)"></i>-->
+													
+													<i class="fas fa-edit" style="color: black; cursor:pointer;"
+																							           th:attr="data-reportid=${reportid}, 
+																							                    data-acctNo=${report.ACCT_NUMBER}, 
+																							                    data-asondate=${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')},
+																							                     data-todate=${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')},
+																							                    data-type=${type}"
+																							           onclick="openBRF1Detail(this, 'edit')">
+																							        </i>
 												</a>
 											</td>
-											<td th:text="${report.custId}"></td>
-											<td th:text="${report.acctNumber}"></td>
-											<td th:text="${report.acctName}"></td>
-											<td th:text="${#numbers.formatDecimal(report.acctBalanceInAed, 1, 3, 'POINT')}"
-												style="text-align: right;"></td>
-											<td style="text-align:left;" th:text="${report.rowId}"></td>
-											<td th:text="${report.columnId}"></td>
-											<td th:text="${#dates.format(report.reportDate, 'dd-MM-yyyy')}"></td>
+											<td th:text="${report.CUST_ID}"></td>
+											<td th:text="${report.ACCT_NUMBER}"></td>
+											<td th:text="${report.ACCT_NAME}"></td>
+											<td th:text="${#numbers.formatDecimal(report.ACCT_BALANCE_IN_AED, 1, 3, 'POINT')}"
+													style="text-align: right;"></td>
+											<td style="text-align:left;" th:text="${report.ROW_ID}"></td>
+											<td th:text="${report.COLUMN_ID}"></td>
+											<td th:text="${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')}"></td>
 
 										</tr>
 									</tbody>

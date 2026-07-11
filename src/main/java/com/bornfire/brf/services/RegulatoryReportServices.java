@@ -1207,6 +1207,14 @@ public class RegulatoryReportServices {
 				e.printStackTrace();
 			}
 			break;
+		case "BRF2_4":
+			try {
+				archivalData = cbuae_brf2_4_reportservice.getBRF2_4Archival();
+			} catch (Exception e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+			break;
 		case "BRF2_5":
 			try {
 				archivalData = cbuae_brf2_5_reportservice.getBRF2_5Archival();
@@ -1691,6 +1699,12 @@ public class RegulatoryReportServices {
 		                request.getParameter("acctNo"),
 		                request.getParameter("formmode"));
 		        break;
+		    case "BRF2_4":
+		        modelAndView = cbuae_brf2_4_reportservice.getViewOrEditPage(
+		                request.getParameter("custId"),
+		                request.getParameter("acctNo"),
+		                request.getParameter("formmode"));
+		        break;
 		    default:
 				logger.warn("No detail service found for reportId: {}", reportId);
 				modelAndView = new ModelAndView("error/report_not_found");
@@ -1768,6 +1782,10 @@ public class RegulatoryReportServices {
 		switch (reportId) {
 		case "BRF1_1":
 			sql = "UPDATE CBUAE_BRF1_1_SUMMARYTABLE SET ENTITY_FLG = 'Y' WHERE REPORT_DATE = ?";
+			rowsAffected = jdbcTemplate.update(sql, reportdate);
+			break;
+		case "BRF2_4":
+			sql = "UPDATE CBUAE_BRF2_4_SUMMARYTABLE SET ENTITY_FLG = 'Y' WHERE REPORT_DATE = ?";
 			rowsAffected = jdbcTemplate.update(sql, reportdate);
 			break;
 
