@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -12,6 +13,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.transaction.Transactional;
@@ -49,14 +51,6 @@ import org.springframework.web.servlet.ModelAndView;
 
 import com.bornfire.brf.entities.CBUAE_BRF1_12_Detail_Entity;
 import com.bornfire.brf.entities.CBUAE_BRF1_3__Archival_Detail_Entity;
-import com.bornfire.brf.entities.CBUAE_BRF2_2_Archival_Summary_Entity;
-import com.bornfire.brf.entities.CBUAE_BRF2_2_Archival_Summary_Repo;
-import com.bornfire.brf.entities.CBUAE_BRF2_2_Detail_Entity;
-import com.bornfire.brf.entities.CBUAE_BRF2_2_Detail_Repo;
-import com.bornfire.brf.entities.CBUAE_BRF2_2_Summary_Entity;
-import com.bornfire.brf.entities.CBUAE_BRF2_2_Summary_Repo;
-import com.bornfire.brf.entities.CBUAE_BRF2_2__Archival_Detail_Entity;
-import com.bornfire.brf.entities.CBUAE_BRF2_2__Archival_Detail_Repo;
 
 @Component
 @Service
@@ -70,51 +64,49 @@ public class CBUAE_BRF2_2_ReportService {
 	@Autowired
 	SessionFactory sessionFactory;
 
-	@Autowired
-	CBUAE_BRF2_2_Detail_Repo BRF2_2_DETAIL_Repo;
-
-	@Autowired
-	CBUAE_BRF2_2_Summary_Repo BRF2_2_Summary_Repo;
-
-	@Autowired
-	CBUAE_BRF2_2__Archival_Detail_Repo BRF2_2_archival_detail_repo;
-
-	@Autowired
-	CBUAE_BRF2_2_Archival_Summary_Repo BRF2_2_Archival_Summary_Repo;
+	
 
 	SimpleDateFormat dateformat = new SimpleDateFormat("dd-MMM-yyyy");
 
 	public ModelAndView getBRF2_2View(String reportId, String fromdate, String todate, String currency, String dtltype,
 			Pageable pageable, String type, String version) {
-
+		System.out.println("getBRF2_4View");
+		System.out.println("To Date : "+ todate);
 		ModelAndView mv = new ModelAndView();
 		Session hs = sessionFactory.getCurrentSession();
 		int pageSize = pageable.getPageSize();
 		int currentPage = pageable.getPageNumber();
 		int startItem = currentPage * pageSize;
 		if (type.equals("ARCHIVAL") & version != null) {
-			List<CBUAE_BRF2_2_Archival_Summary_Entity> T1Master = new ArrayList<CBUAE_BRF2_2_Archival_Summary_Entity>();
+			//List<CBUAE_BRF2_2_Archival_Summary_Entity> T1Master = new ArrayList<CBUAE_BRF2_2_Archival_Summary_Entity>();
+			 List<Map<String, Object>> reportList = new ArrayList<Map<String, Object>>();
+
 			try {
 				Date d1 = dateformat.parse(todate);
 
-				T1Master = BRF2_2_Archival_Summary_Repo.getdatabydateListarchival(dateformat.parse(todate), version);
+				//T1Master = BRF2_2_Archival_Summary_Repo.getdatabydateListarchival(dateformat.parse(todate), version);
+				
+				String sql = "SELECT *  FROM CBUAE_BRF2_2_SUMMARYTABLE WHERE report_date = ? AND REPORT_VERSION = ? ";
+		        reportList = jdbcTemplate.queryForList(sql, todate,version);
 
 			} catch (ParseException e) {
 				e.printStackTrace();
 			}
-			mv.addObject("reportsummary", T1Master);
+			mv.addObject("reportsummary", reportList);
 		}
 
 		else {
-			List<CBUAE_BRF2_2_Summary_Entity> T1Master = new ArrayList<CBUAE_BRF2_2_Summary_Entity>();
+			//List<CBUAE_BRF2_2_Summary_Entity> T1Master = new ArrayList<CBUAE_BRF2_2_Summary_Entity>();
+			 List<Map<String, Object>> reportList = new ArrayList<Map<String, Object>>();
 			try {
 				Date d1 = dateformat.parse(todate);
-				T1Master = BRF2_2_Summary_Repo.getdatabydateList(dateformat.parse(todate));
-
+//				T1Master = BRF2_2_Summary_Repo.getdatabydateList(dateformat.parse(todate));
+				String sql = "SELECT *  FROM CBUAE_BRF2_2_SUMMARYTABLE WHERE report_date = ?";
+		        reportList = jdbcTemplate.queryForList(sql, todate);
 			} catch (ParseException e) {
 				e.printStackTrace();
 			}
-			mv.addObject("reportsummary", T1Master);
+			mv.addObject("reportsummary", reportList);
 		}
 		mv.setViewName("BRF/BRF2_2");
 
@@ -129,100 +121,88 @@ public class CBUAE_BRF2_2_ReportService {
 
 	}
 
-	public ModelAndView getBRF2_2currentDtl(String reportId, String fromdate, String todate, String currency,
-			String dtltype, Pageable pageable, String filter, String type, String version) {
+	public ModelAndView getBRF2_2currentDtl(
+	        String reportId, String fromdate, String todate, String currency,
+	        String dtltype, Pageable pageable, String filter, String type, String version) {
 
-		int pageSize = pageable.getPageSize();
-		int currentPage = pageable.getPageNumber();
-		int totalPages=0;
+	    int pageSize = pageable.getPageSize();
+	    int currentPage = pageable.getPageNumber();
+	    int totalPages=0;
+	    ModelAndView mv = new ModelAndView();
+	  //List<CBUAE_BRF2_2_Detail_Entity> T1Dt1 = new ArrayList<CBUAE_BRF2_2_Detail_Entity>();
+		List<Map<String, Object>> T1Dt1 = new ArrayList<Map<String, Object>>();
+		try {
+			Date d1 = dateformat.parse(todate);
 
-		ModelAndView mv = new ModelAndView();
-		Session hs = sessionFactory.getCurrentSession();
-		if (type.equals("ARCHIVAL") & version != null) {
-			List<CBUAE_BRF2_2__Archival_Detail_Entity> T1Dt1 = new ArrayList<CBUAE_BRF2_2__Archival_Detail_Entity>();
-			try {
-				Date d1 = dateformat.parse(todate);
-				String rowId = null;
-				String columnId = null;
+			String rowId = null;
+			String columnId = null;
 
-				// ✅ Split the filter string here
-				if (filter != null && filter.contains(",")) {
-					String[] parts = filter.split(",");
-					if (parts.length >= 2) {
-						rowId = parts[0];
-						columnId = parts[1];
-					}
+			// ✅ Split the filter string here
+			if (filter != null && filter.contains(",")) {
+				String[] parts = filter.split(",");
+				if (parts.length >= 2) {
+					rowId = parts[0];
+					columnId = parts[1];
 				}
-
-				if (rowId != null && columnId != null) {
-					T1Dt1 = BRF2_2_archival_detail_repo.GetDataByRowIdAndColumnId(rowId, columnId,
-							dateformat.parse(todate), version);
-
-					System.out.println("countavd" + T1Dt1.size());
-				} else {
-
-					T1Dt1 = BRF2_2_archival_detail_repo.getdatabydateList(dateformat.parse(todate), version);
-					System.out.println("countavd" + T1Dt1.size());
-				}
-
-				mv.addObject("reportdetails", T1Dt1);
-				mv.addObject("reportmaster12", T1Dt1);
-
-			} catch (ParseException e) {
-				e.printStackTrace();
 			}
 
-		} else {
-			System.out.println(type);
-			List<CBUAE_BRF2_2_Detail_Entity> T1Dt1 = new ArrayList<>();
 
-			try {
-				Date d1 = dateformat.parse(todate);
-
-				String rowId = null;
-				String columnId = null;
-
-				// ✅ Split the filter string here
-				if (filter != null && filter.contains(",")) {
-					String[] parts = filter.split(",");
-					if (parts.length >= 2) {
-						rowId = parts[0];
-						columnId = parts[1];
-					}
-				}
-
-				if (rowId != null && columnId != null) {
-					T1Dt1 = BRF2_2_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId, dateformat.parse(todate));
-					System.out.println("came to services");
-				} else {
-					T1Dt1 = BRF2_2_DETAIL_Repo.getdatabydateList(d1,currentPage,pageSize);
-					totalPages=BRF2_2_DETAIL_Repo.getdatacount(dateformat.parse(todate));
-					mv.addObject("pagination","YES");
-				}
-				mv.addObject("reportdetails", T1Dt1);
-				mv.addObject("reportmaster12", T1Dt1);
-				System.out.println("LISTCOUNT: " + T1Dt1.size());
-
-			} catch (ParseException e) {
-				e.printStackTrace();
+			if (rowId != null && columnId != null) {
+				//T1Dt1 = BRF2_2_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId, dateformat.parse(todate));
+				String sql = "SELECT * FROM CBUAE_BRF2_2_DETAILTABLE WHERE report_date =  ? AND ROW_ID = ? AND COLUMN_ID= ? ";
+				T1Dt1 = jdbcTemplate.queryForList(sql, todate,rowId, columnId,version);
+				
+			} else {
+				//T1Dt1 = BRF2_2_DETAIL_Repo.getdatabydateList(dateformat.parse(todate),currentPage,pageSize);
+				//totalPages = BRF2_2_DETAIL_Repo.getdatacount(dateformat.parse(todate));
+				String sql = "SELECT * FROM CBUAE_BRF2_2_DETAILTABLE " + "WHERE REPORT_DATE = ? "
+						+ "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
+				T1Dt1 = jdbcTemplate.queryForList(sql, dateformat.parse(todate), currentPage, pageSize);
+				String sql2 = "select count(*) from CBUAE_BRF2_2_DETAILTABLE where REPORT_DATE= ? ";
+				totalPages=jdbcTemplate.queryForObject(sql2,Integer.class, dateformat.parse(todate));
+				mv.addObject("pagination","YES");
 			}
+
+			mv.addObject("reportdetails", T1Dt1);
+			mv.addObject("reportmaster12", T1Dt1);
+			System.out.println("LISTCOUNT" + T1Dt1.size());
+
+		} catch (ParseException e) {
+			e.printStackTrace();
 		}
+	    
+	    
 		mv.setViewName("BRF/BRF2_2");
 		mv.addObject("displaymode", "Details");
-		 mv.addObject("currentPage", currentPage);
-	   	  	System.out.println("totalPages"+(int)Math.ceil((double)totalPages / 100));
-	   	  	mv.addObject("totalPages",(int)Math.ceil((double)totalPages / 100)); 
-		// mv.addObject("reportdetails", T1Dt1);
-		// mv.addObject("reportmaster12", T1Dt1);
+   	  	mv.addObject("currentPage", currentPage);
+   	  	System.out.println("totalPages"+(int)Math.ceil((double)totalPages / 100));
+   	  	mv.addObject("totalPages",(int)Math.ceil((double)totalPages / 100)); 
+		
+   	    mv.addObject("reportdetails", T1Dt1);
+
+		// mv.addObject("reportmaster1", qr);
+		// mv.addObject("singledetail", new T1CurProdDetail());
 		mv.addObject("reportsflag", "reportsflag");
 		mv.addObject("menu", reportId);
 		return mv;
 	}
-
+	private <T> T getVal(Map<String, Object> record, String columnName, Class<T> type) {
+	    Object value = record.get(columnName);
+	    return value == null ? null : type.cast(value);
+	}
+	
+	
+	
 	public List<Object> getBRF2_2Archival() {
 		List<Object> BRF2_2Archivallist = new ArrayList<>();
 		try {
-			BRF2_2Archivallist = BRF2_2_Archival_Summary_Repo.getbrf2_2archival();
+			//BRF2_2Archivallist = BRF2_2_Archival_Summary_Repo.getbrf2_2archival();
+			String sql = "SELECT REPORT_DATE, REPORT_VERSION  FROM CBUAE_BRF2_2_SUMMARYTABLE "
+					+ "WHERE REPORT_DATE < (SELECT MAX(REPORT_DATE) FROM CBUAE_BRF2_2_SUMMARYTABLE) "
+					+ "ORDER BY REPORT_DATE DESC, SUBMISSION_DATE DESC";
+			BRF2_2Archivallist = jdbcTemplate.query(sql, (rs, rowNum) -> {
+				return new Object[] { rs.getObject("REPORT_DATE"), rs.getObject("REPORT_VERSION") };
+			});
 			System.out.println("countser" + BRF2_2Archivallist.size());
 		} catch (Exception e) {
 			// Log the exception
@@ -238,14 +218,20 @@ public class CBUAE_BRF2_2_ReportService {
 	public byte[] getBRF2_2Excel(String filename, String reportId, String fromdate, String todate, String currency,
 			String dtltype, String type, String version) throws Exception {
 		logger.info("Service: Starting Excel generation process in memory.");
+		List<Map<String, Object>> reportList = new ArrayList<Map<String, Object>>();
 		if (type.equals("ARCHIVAL") & version != null) {
-			byte[] ARCHIVALreport = getBRF2_2ExcelARCHIVAL(filename, reportId, fromdate, todate, currency, dtltype,
-					type, version);
-			return ARCHIVALreport;
+//			byte[] ARCHIVALreport = getBRF2_2ExcelARCHIVAL(filename, reportId, fromdate, todate, currency, dtltype,
+//					type, version);
+//			return ARCHIVALreport;
+			String sql = "SELECT *  FROM CBUAE_BRF2_2_SUMMARYTABLE  WHERE report_date = ? AND REPORT_VERSION = ?";
+			reportList = jdbcTemplate.queryForList(sql, todate,version);
 		}
-		List<CBUAE_BRF2_2_Summary_Entity> dataList = BRF2_2_Summary_Repo.getdatabydateList(dateformat.parse(todate));
-
-		if (dataList.isEmpty()) {
+		else {
+		//List<CBUAE_BRF2_2_Summary_Entity> dataList = BRF2_2_Summary_Repo.getdatabydateList(dateformat.parse(todate));
+			String sql = "SELECT *  FROM CBUAE_BRF2_2_SUMMARYTABLE  WHERE report_date = ?";
+			reportList = jdbcTemplate.queryForList(sql, todate);
+		}
+		if (reportList.isEmpty()) {
 			logger.warn("Service: No data found for BRF2.2 report. Returning empty result.");
 			return new byte[0];
 		}
@@ -308,9 +294,10 @@ public class CBUAE_BRF2_2_ReportService {
 
 			int startRow = 10;
 
-			if (!dataList.isEmpty()) {
-				for (int i = 0; i < dataList.size(); i++) {
-					CBUAE_BRF2_2_Summary_Entity record = dataList.get(i);
+			if (!reportList.isEmpty()) {
+				for (int i = 0; i < reportList.size(); i++) {
+				//	CBUAE_BRF2_2_Summary_Entity record = dataList.get(i);
+					Map<String, Object> record=reportList .get(i);
 					System.out.println("rownumber=" + startRow + i);
 					Row row = sheet.getRow(startRow + i);
 					if (row == null) {
@@ -320,8 +307,8 @@ public class CBUAE_BRF2_2_ReportService {
 					// row11
 					// Column E
 					Cell cell4 = row.createCell(4);
-					if (record.getR0020_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0020_nominal_amount().doubleValue());
+					if (getVal(record, "R0020_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0020_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -333,8 +320,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0030_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0030_nominal_amount().doubleValue());
+					if (getVal(record, "R0030_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0030_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -346,8 +333,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0040_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0040_nominal_amount().doubleValue());
+					if (getVal(record, "R0040_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0040_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -359,9 +346,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0050_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0050_nominal_amount().doubleValue());
-						cell4.setCellStyle(numberStyle);
+					if (getVal(record, "R0050_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0050_NOMINAL_AMOUNT", Number.class).doubleValue());						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
@@ -372,8 +358,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0060_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0060_nominal_amount().doubleValue());
+					if (getVal(record, "R0060_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0060_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -385,8 +371,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0080_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0080_nominal_amount().doubleValue());
+					if (getVal(record, "R0080_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0080_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -398,8 +384,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0090_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0090_nominal_amount().doubleValue());
+					if (getVal(record, "R0090_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0090_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -411,8 +397,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0100_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0100_nominal_amount().doubleValue());
+					if (getVal(record, "R0100_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0100_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -424,8 +410,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0110_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0110_nominal_amount().doubleValue());
+					if (getVal(record, "R0110_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0110_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -437,8 +423,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0130_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0130_nominal_amount().doubleValue());
+					if (getVal(record, "R0130_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0130_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -450,8 +436,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column F
 					Cell cell5 = row.createCell(5);
-					if (record.getR0150_asset() != null) {
-						cell5.setCellValue(record.getR0150_asset().doubleValue());
+					if (getVal(record, "R0150_ASSET", Number.class) != null) {
+						cell5.setCellValue(getVal(record, "R0150_ASSET", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
 						cell5.setCellValue("");
@@ -479,8 +465,9 @@ public class CBUAE_BRF2_2_ReportService {
 		if (type.equals("ARCHIVAL") & version != null) {
 
 		}
-		List<CBUAE_BRF2_2_Archival_Summary_Entity> dataList = BRF2_2_Archival_Summary_Repo
-				.getdatabydateListarchival(dateformat.parse(todate), version);
+		List<Map<String, Object>> dataList = jdbcTemplate.queryForList(
+				"SELECT * FROM CBUAE_BRF2_2_ARCHIVALTABLE_SUMMARY WHERE report_date = ? AND REPORT_VERSION = ?",
+				todate, version);
 
 		if (dataList.isEmpty()) {
 			logger.warn("Service: No data found for BRF2.2 report. Returning empty result.");
@@ -547,7 +534,7 @@ public class CBUAE_BRF2_2_ReportService {
 
 			if (!dataList.isEmpty()) {
 				for (int i = 0; i < dataList.size(); i++) {
-					CBUAE_BRF2_2_Archival_Summary_Entity record = dataList.get(i);
+					Map<String, Object> record = dataList.get(i);
 					System.out.println("rownumber=" + startRow + i);
 					Row row = sheet.getRow(startRow + i);
 					if (row == null) {
@@ -557,8 +544,10 @@ public class CBUAE_BRF2_2_ReportService {
 					// row11
 					// Column E
 					Cell cell4 = row.createCell(4);
-					if (record.getR0020_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0020_nominal_amount().doubleValue());
+//					if (record.getR0020_nominal_amount() != null) {
+//						cell4.setCellValue(record.getR0020_nominal_amount().doubleValue());
+					if (getVal(record, "R0020_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0020_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -570,8 +559,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0030_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0030_nominal_amount().doubleValue());
+					if (getVal(record, "R0030_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0030_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -583,8 +572,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0040_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0040_nominal_amount().doubleValue());
+					if (getVal(record, "R0040_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0040_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -596,8 +585,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0050_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0050_nominal_amount().doubleValue());
+					if (getVal(record, "R0050_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0050_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -609,8 +598,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0060_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0060_nominal_amount().doubleValue());
+					if (getVal(record, "R0060_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0060_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -622,8 +611,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0080_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0080_nominal_amount().doubleValue());
+					if (getVal(record, "R0080_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0080_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -635,8 +624,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0090_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0090_nominal_amount().doubleValue());
+					if (getVal(record, "R0090_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0090_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -648,8 +637,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0100_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0100_nominal_amount().doubleValue());
+					if (getVal(record, "R0100_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0100_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -661,8 +650,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0110_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0110_nominal_amount().doubleValue());
+					if (getVal(record, "R0110_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0110_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -674,8 +663,8 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0130_nominal_amount() != null) {
-						cell4.setCellValue(record.getR0130_nominal_amount().doubleValue());
+					if (getVal(record, "R0130_NOMINAL_AMOUNT", Number.class) != null) {
+						cell4.setCellValue(getVal(record, "R0130_NOMINAL_AMOUNT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -687,8 +676,10 @@ public class CBUAE_BRF2_2_ReportService {
 
 					// Column F
 					Cell cell5 = row.createCell(5);
-					if (record.getR0150_asset() != null) {
-						cell5.setCellValue(record.getR0150_asset().doubleValue());
+//					if (record.getR0150_asset() != null) {
+//						cell5.setCellValue(record.getR0150_asset().doubleValue());
+					if (getVal(record, "R0150_ASSET", Number.class) != null) {
+						cell5.setCellValue(getVal(record, "R0150_ASSET", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
 						cell5.setCellValue("");
@@ -782,31 +773,35 @@ public class CBUAE_BRF2_2_ReportService {
 
 			// Get data
 			Date parsedToDate = new SimpleDateFormat("dd/MM/yyyy").parse(todate);
-			List<CBUAE_BRF2_2_Detail_Entity> reportData = BRF2_2_DETAIL_Repo.getdatabydateList(parsedToDate);
+			//List<CBUAE_BRF2_2_Detail_Entity> reportData = BRF2_2_DETAIL_Repo.getdatabydateList(parsedToDate);
+			List<Map<String, Object>> reportData = new ArrayList<Map<String, Object>>();
+			String sql = "SELECT * FROM CBUAE_BRF2_2_DETAILTABLE " + "WHERE REPORT_DATE = ? ";
+			reportData = jdbcTemplate.queryForList(sql, parsedToDate);
 
 			if (reportData != null && !reportData.isEmpty()) {
 				int rowIndex = 1;
-				for (CBUAE_BRF2_2_Detail_Entity item : reportData) {
+				for (Map<String, Object> item : reportData) {
 					XSSFRow row = sheet.createRow(rowIndex++);
 
-					row.createCell(0).setCellValue(item.getCustId());
-					row.createCell(1).setCellValue(item.getAcctNumber());
-					row.createCell(2).setCellValue(item.getAcctName());
+					row.createCell(0).setCellValue(getVal(item, "CUST_ID", String.class));
+					row.createCell(1).setCellValue(getVal(item, "ACCT_NUMBER", String.class));
+					row.createCell(2).setCellValue(getVal(item, "ACCT_NAME", String.class));
+
 
 					// ACCT BALANCE (right aligned, 3 decimal places)
 					Cell balanceCell = row.createCell(3);
-					if (item.getAcctBalanceInAed() != null) {
-						balanceCell.setCellValue(item.getAcctBalanceInAed().doubleValue());
+					if (getVal(item, "ACCT_BALANCE_IN_AED", Number.class) != null) {
+						balanceCell.setCellValue(getVal(item, "ACCT_BALANCE_IN_AED", Number.class).doubleValue());
 					} else {
 						balanceCell.setCellValue(0.000);
 					}
 					balanceCell.setCellStyle(balanceStyle);
 
-					row.createCell(4).setCellValue(item.getRowId());
-					row.createCell(5).setCellValue(item.getColumnId());
+					row.createCell(4).setCellValue(getVal(item, "ROW_ID", String.class));
+					row.createCell(5).setCellValue(getVal(item, "COLUMN_ID", String.class));
 					row.createCell(6)
-							.setCellValue(item.getReportDate() != null
-									? new SimpleDateFormat("dd-MM-yyyy").format(item.getReportDate())
+							.setCellValue(getVal(item, "REPORT_DATE", Date.class) != null
+									? new SimpleDateFormat("dd-MM-yyyy").format(getVal(item, "REPORT_DATE", Date.class))
 									: "");
 
 					// Apply data style for all other cells
@@ -904,44 +899,45 @@ public class CBUAE_BRF2_2_ReportService {
 
 			// Get data
 			Date parsedToDate = new SimpleDateFormat("dd/MM/yyyy").parse(todate);
-			List<CBUAE_BRF2_2__Archival_Detail_Entity> reportData = BRF2_2_archival_detail_repo
-					.getdatabydateList(parsedToDate, version);
+			List<Map<String, Object>> reportData = jdbcTemplate.queryForList(
+			        "SELECT * FROM CBUAE_BRF2_2_DETAILTABLE WHERE REPORT_DATE = ?  ",
+			        parsedToDate);
 
-			if (reportData != null && !reportData.isEmpty()) {
-				int rowIndex = 1;
-				for (CBUAE_BRF2_2__Archival_Detail_Entity item : reportData) {
-					XSSFRow row = sheet.createRow(rowIndex++);
+						if (reportData != null && !reportData.isEmpty()) {
+							int rowIndex = 1;
+							for (Map<String, Object> item : reportData) {
+								XSSFRow row = sheet.createRow(rowIndex++);
 
-					row.createCell(0).setCellValue(item.getCustId());
-					row.createCell(1).setCellValue(item.getAcctNumber());
-					row.createCell(2).setCellValue(item.getAcctName());
+								row.createCell(0).setCellValue(getVal(item, "CUST_ID", String.class));
+								row.createCell(1).setCellValue(getVal(item, "ACCT_NUMBER", String.class));
+								row.createCell(2).setCellValue(getVal(item, "ACCT_NAME", String.class));
 
-					// ACCT BALANCE (right aligned, 3 decimal places)
-					Cell balanceCell = row.createCell(3);
-					if (item.getAcctBalanceInAed() != null) {
-						balanceCell.setCellValue(item.getAcctBalanceInAed().doubleValue());
-					} else {
-						balanceCell.setCellValue(0.000);
-					}
-					balanceCell.setCellStyle(balanceStyle);
+								// ACCT BALANCE (right aligned, 3 decimal places)
+								Cell balanceCell = row.createCell(3);
+								if (getVal(item, "ACCT_BALANCE_IN_AED", Number.class) != null) {
+									balanceCell.setCellValue(getVal(item, "ACCT_BALANCE_IN_AED", Number.class).doubleValue());
+								} else {
+									balanceCell.setCellValue(0.000);
+								}
+								balanceCell.setCellStyle(balanceStyle);
 
-					row.createCell(4).setCellValue(item.getRowId());
-					row.createCell(5).setCellValue(item.getColumnId());
-					row.createCell(6)
-							.setCellValue(item.getReportDate() != null
-									? new SimpleDateFormat("dd-MM-yyyy").format(item.getReportDate())
-									: "");
+								row.createCell(4).setCellValue(getVal(item, "ROW_ID", String.class));
+								row.createCell(5).setCellValue(getVal(item, "COLUMN_ID", String.class));
+								row.createCell(6)
+										.setCellValue(getVal(item, "REPORT_DATE", Date.class) != null
+												? new SimpleDateFormat("dd-MM-yyyy").format(getVal(item, "REPORT_DATE", Date.class))
+												: "");
 
-					// Apply data style for all other cells
-					for (int j = 0; j < 7; j++) {
-						if (j != 3) {
-							row.getCell(j).setCellStyle(dataStyle);
+								// Apply data style for all other cells
+								for (int j = 0; j < 7; j++) {
+									if (j != 3) {
+										row.getCell(j).setCellStyle(dataStyle);
+									}
+								}
+							}
+						} else {
+							logger.info("No data found for BRF2_2 — only header will be written.");
 						}
-					}
-				}
-			} else {
-				logger.info("No data found for BRF2_2 — only header will be written.");
-			}
 
 			// Write to byte[]
 			ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -957,23 +953,32 @@ public class CBUAE_BRF2_2_ReportService {
 		}
 	}
 	
-	  public ModelAndView getViewOrEditPage(String custId, String acctNo, String formMode) {
+	
+	  public ModelAndView getViewOrEditPage(String custId, String acctNo, String formMode,String reportDate) throws ParseException {
 
 		    ModelAndView mv = new ModelAndView("BRF/BRF2_2");
 
 		    // Load data using acctNo (NOT custId)
 		    if (acctNo != null && !acctNo.isEmpty()) {
 
-		    	CBUAE_BRF2_2_Detail_Entity brf2_2Entity =
-		    			BRF2_2_DETAIL_Repo.findByAcctNumber(acctNo);
+		    	
+		    	SimpleDateFormat inputFormat = new SimpleDateFormat("dd-MM-yyyy");
+				Date date = inputFormat.parse(reportDate);
+				String finalDateString = dateformat.format(date);
 
-		        if (brf2_2Entity != null && brf2_2Entity.getReportDate() != null) {
-		            String formattedDate =
-		                    new SimpleDateFormat("dd/MM/yyyy").format(brf2_2Entity.getReportDate());
+				// CBUAE_BRF1_1_Detail_Entity existing =
+				// BRF1_1_DETAIL_Repo.findByAcctNumber(acctNo);
+				Map<String, Object> existing;
+				String sql = "SELECT *  FROM CBUAE_BRF2_2_DETAILTABLE  WHERE report_date = ? AND ACCT_NUMBER = ? ";
+				existing = jdbcTemplate.queryForMap(sql, finalDateString, acctNo);
+				if (existing != null && getVal(existing, "REPORT_DATE", Date.class) != null) {
+					String formattedDate = new SimpleDateFormat("dd/MM/yyyy")
+							.format(getVal(existing, "REPORT_DATE", Date.class));
+		            
 		            mv.addObject("asondate", formattedDate);
 		        }
 
-		        mv.addObject("BRF2_2", brf2_2Entity);
+		        mv.addObject("BRF2_2", existing);
 		    }
 
 		    mv.addObject("custId", custId);                      // keep if needed
@@ -999,8 +1004,13 @@ public class CBUAE_BRF2_2_ReportService {
 				String reportDateStr = request.getParameter("reportDate");
 
 				logger.info("Received update for ACCT_NO: {}", acctNo);
-
-				CBUAE_BRF2_2_Detail_Entity existing = BRF2_2_DETAIL_Repo.findByAcctNumber(acctNo);
+				SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd");
+				Date date = inputFormat.parse(reportDateStr);
+		        String finalDateString = dateformat.format(date);
+			//	CBUAE_BRF2_2_Detail_Entity existing = BRF2_2_DETAIL_Repo.findByAcctNumber(acctNo);
+				Map<String, Object> existing;
+				String sql = "SELECT *  FROM CBUAE_BRF2_2_DETAILTABLE  WHERE report_date = ? AND ACCT_NUMBER = ? ";
+				existing = jdbcTemplate.queryForMap(sql, finalDateString,acctNo);
 				if (existing == null) {
 					logger.warn("No record found for ACCT_NO: {}", acctNo);
 					return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Record not found for update.");
@@ -1008,25 +1018,43 @@ public class CBUAE_BRF2_2_ReportService {
 
 				boolean isChanged = false;
 
-				if (acctName != null && !acctName.isEmpty()) {
-					if (existing.getAcctName() == null || !existing.getAcctName().equals(acctName)) {
-						existing.setAcctName(acctName);
-						isChanged = true;
-						logger.info("Account name updated to {}", acctName);
-					}
-				}
+//				if (acctName != null && !acctName.isEmpty()) {
+//					if (existing.getAcctName() == null || !existing.getAcctName().equals(acctName)) {
+//						existing.setAcctName(acctName);
+//						isChanged = true;
+//						logger.info("Account name updated to {}", acctName);
+//					}
+//				}
+//				if (balanceStr != null && !balanceStr.isEmpty()) {
+//					BigDecimal newBalance = new BigDecimal(balanceStr);
+//					if (existing.getAcctBalanceInAed() == null
+//							|| existing.getAcctBalanceInAed().compareTo(newBalance) != 0) {
+//						existing.setAcctBalanceInAed(newBalance);
+//						isChanged = true;
+//						logger.info("Provision updated to {}", newBalance);
+//					}
+//				}
+				BigDecimal updateBalance = null;
+				int rowsAffected = 0;
 				if (balanceStr != null && !balanceStr.isEmpty()) {
 					BigDecimal newBalance = new BigDecimal(balanceStr);
-					if (existing.getAcctBalanceInAed() == null
-							|| existing.getAcctBalanceInAed().compareTo(newBalance) != 0) {
-						existing.setAcctBalanceInAed(newBalance);
+					if (getVal(existing, "AcctBalanceInAed", BigDecimal.class) == null
+							||getVal(existing, "AcctBalanceInAed", BigDecimal.class).compareTo(newBalance.setScale(3, RoundingMode.HALF_UP)) != 0) {
+						updateBalance = newBalance;
 						isChanged = true;
 						logger.info("Provision updated to {}", newBalance);
 					}
 				}
 
 				if (isChanged) {
-					BRF2_2_DETAIL_Repo.save(existing);
+					sql = "UPDATE CBUAE_BRF2_2_DETAILTABLE SET ACCT_BALANCE_IN_AED = ? WHERE REPORT_DATE = ? AND ACCT_NUMBER = ? ";
+	                rowsAffected = jdbcTemplate.update(sql,updateBalance, finalDateString,acctNo);
+	                System.out.println("Detail Table rows update : "+rowsAffected);
+	                sql = "UPDATE CBUAE_BRF2_2_SUMMARYTABLE SET ENTITY_FLG = 'N' WHERE REPORT_DATE = ?";
+	                rowsAffected = jdbcTemplate.update(sql, finalDateString);
+	                System.out.println("Summary Table rows update : "+rowsAffected);
+	                
+					//BRF2_2_DETAIL_Repo.save(existing);
 					logger.info("Record updated successfully for account {}", acctNo);
 
 					// Format date for procedure

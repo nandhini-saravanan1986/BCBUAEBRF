@@ -1690,7 +1690,7 @@ public class RegulatoryReportServices {
 		        modelAndView = cbuae_brf2_2_reportservice.getViewOrEditPage(
 		                request.getParameter("custId"),
 		                request.getParameter("acctNo"),
-		                request.getParameter("formmode"));
+		                request.getParameter("formmode"),request.getParameter("todate"));
 		        break;
 
 		    case "BRF2_3":
