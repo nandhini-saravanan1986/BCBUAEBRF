@@ -396,10 +396,10 @@
 
 			    const acctNo = elem.getAttribute("data-acctNo");
 			    const asondate = elem.getAttribute("data-asondate");
-
+				const todate = elem.getAttribute("data-todate");
 			    // 2. Now reportId is defined and can be used in the URL
-			    location.href = `/BRF/Reports/${reportId}/Detailspage?formmode=${mode}&acctNo=${acctNo}&asondate=${asondate}`;
-			
+			    //location.href = `/BRF/Reports/${reportId}/Detailspage?formmode=${mode}&acctNo=${acctNo}&asondate=${asondate}`;
+				location.href = `/BRF/Reports/${reportId}/Detailspage?formmode=${mode}&acctNo=${acctNo}&asondate=${asondate}&todate=${todate}`;
 			    }
 			</script>
 
@@ -877,6 +877,34 @@
 	}
    
   </style>
+  <script th:inline="javascript">
+  function verifyRecord() {
+      if (!confirm("Verify this record?")) return;
+
+      let reportid = /*[[${reportid}]]*/ '';
+      let reportdate = /*[[${todate}]]*/ '';
+
+      alert("Report Code : "+reportid+" Report Date : "+reportdate);
+      fetch('/BRF/Reports/dynamicreportverify', {
+          method: 'POST',
+          headers: {
+              'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams({
+              'reportid': reportid,
+              'reportdate': reportdate 
+          })
+      })
+      .then(response => {
+          if (response.ok) {
+              window.location.reload(); 
+          } else {
+              alert("Failed to verify record.");
+          }
+      })
+      .catch(error => console.error('Error:', error));
+  }
+  </script>
 </head>
 
 
@@ -919,18 +947,21 @@
 							th:if="${displaymode == 'Details'}">Summary</button>
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnDetails" onclick="showdetails();"
 							th:if="${displaymode == 'summary'}">Details</button>
-						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
-							th:if="${displaymode == 'summary'}" th:attr="data-reportid=${reportid}, 
-	                     data-asondate=${asondate}, 
-	                     data-fromdate=${fromdate}, 
-	                     data-todate=${todate}, 
-	                     data-currency=${currency},  
-	                     data-dtltype=${dtltype}, 
-	                     data-filename='BRF1_12.xls',
-	                     data-type=${type},
-	                     data-version=${version}" onclick="downloadfile(this);">
-							<i class="fa fa-download"></i>
-						</button>
+							<button type="button" class="custom-tab-btn" id="verifybtn"
+								onclick="verifyRecord()"
+								th:if="${displaymode == 'summary' and (RoleId == 'ADM-C' or RoleId == 'USR-C') and reportsummary[0].ENTITY_FLG != 'Y'}">Verify</button>
+							 <button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
+							 							th:if="${displaymode == 'summary' and reportsummary[0].ENTITY_FLG == 'Y'}" th:attr="data-reportid=${reportid}, 
+							                      data-asondate=${asondate}, 
+							                      data-fromdate=${fromdate}, 
+							                      data-todate=${todate}, 
+							                      data-currency=${currency},  
+							                      data-dtltype=${dtltype}, 
+							                      data-filename='BRF1_12.xls',
+							                      data-type=${type},
+							                      data-version=${version}" onclick="downloadfile(this);">
+							 							<i class="fa fa-download"></i>
+							 						</button>
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
 							th:if="${displaymode == 'Details'}" onclick="startReport(this);" th:attr="
 			    data-fromdate=${fromdate},
@@ -979,234 +1010,271 @@
 								</thead>
 							
 							<tbody th:each="report: ${reportsummary}" style="font-family: Arial;">
-							<tr style="background-color: #b3b6b9">
+						<!--	<tr style="background-color: #b3b6b9">
     <td>0010</td><td style="font-weight:bold">1</td>
     <td style="font-weight:bold" th:text="${report.r0010Product}"></td>
     <td style="background-color: #b3b6b9" th:text="${report.r0010AverageQualify}" class="right-align"></td>
     <td style="background-color:#8f9193" class="right-align"></td>
     <td th:text="${report.r0010RequirementApplied}" class="right-align"></td>
+</tr>-->
+<!--<tr style="background-color: #b3b6b9">
+    <td>0010</td><td style="font-weight:bold" >1</td>
+    <td style="font-weight:bold" th:text="${report.r0010Product}"></td>
+    <td style="background-color: #b3b6b9" th:text="${report.r0010AverageQualify}" class="right-align"></td>
+    <td style="background-color:#8f9193" class="right-align"></td>
+    <td th:text="${report.r0010RequirementApplied}" class="right-align"></td>
+</tr>-->
+<tr style="background-color: #b3b6b9">
+    <td>0010</td>
+	<td>1</td>
+    <td th:text="${report['R0010_PRODUCT']}"></td>>
+    <td th:text="${report['R0010_AVERAGE_QUALIFY']}" 
+        class="right-align"></td>
+    <td th:text="${report.R0010_REQUIREMENT_RATIOS}" class="right-align"></td>
+    <td th:text="${report.R0010_REQUIREMENT_APPLIED}" class="right-align"></td>
 </tr>
 <tr style="background-color: #b3b6b9">
     <td>0020</td>
     <td>1.1</td>
-    <td th:text="${report.r0020Product}"></td>
-    <td th:text="${report.r0020AverageQualify}" 
+    <td th:text="${report.R0020_PRODUCT}"></td>
+    <td th:text="${report.R0020_AVERAGE_QUALIFY}" 
         th:attr="RowId='R0020', ColumnId='C0010'" 
         onclick="showdetailsbyRowAndColumn(this)" 
         class="right-align clickable-cell"></td>
-    <td th:text="${report.r0020RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0020RequirementApplied}" class="right-align"></td>
+    <td th:text="${report.R0020_REQUIREMENT_RATIOS}" class="right-align"></td>
+    <td th:text="${report.R0020_REQUIREMENT_APPLIED}" class="right-align"></td>
 </tr>
 
 <tr style="background-color: #b3b6b9">
     <td>0030</td><td>1.2</td>
-    <td th:text="${report.r0030Product}"></td>
-    <td th:text="${report.r0030AverageQualify}" 
-    th:attr="RowId='R0030', ColumnId='C0010'"  
-    onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
-    <td th:text="${report.r0030RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0030RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0030_PRODUCT']}"></td>
+    <td th:text="${report['R0030_AVERAGE_QUALIFY']}"
+        th:attr="RowId='R0030', ColumnId='C0010'"
+        onclick="showdetailsbyRowAndColumn(this)"
+        class="right-align clickable-cell"></td>
+    <td th:text="${report['R0030_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0030_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0040</td><td>1.3</td>
-    <td th:text="${report.r0040Product}"></td>
-    <td th:text="${report.r0040AverageQualify}" th:attr="RowId='R0040', ColumnId='C0010'" 
-      onclick="showdetailsbyRowAndColumn(this)"  class="right-align clickable-cell"></td>
-    <td th:text="${report.r0040RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0040RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0040_PRODUCT']}"></td>
+    <td th:text="${report['R0040_AVERAGE_QUALIFY']}"
+        th:attr="RowId='R0040', ColumnId='C0010'"
+        onclick="showdetailsbyRowAndColumn(this)"
+        class="right-align clickable-cell"></td>
+    <td th:text="${report['R0040_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0040_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0050</td><td>1.4</td>
-    <td th:text="${report.r0050Product}"></td>
-    <td th:text="${report.r0050AverageQualify}"
-    th:attr="RowId='R0050', ColumnId='C0010'" 
-      onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
-    <td th:text="${report.r0050RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0050RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0050_PRODUCT']}"></td>
+    <td th:text="${report['R0050_AVERAGE_QUALIFY']}"
+        th:attr="RowId='R0050', ColumnId='C0010'"
+        onclick="showdetailsbyRowAndColumn(this)"
+        class="right-align clickable-cell"></td>
+    <td th:text="${report['R0050_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0050_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0060</td><td>1.5</td>
-    <td th:text="${report.r0060Product}"></td>
-    <td th:text="${report.r0060AverageQualify}" 
-    th:attr="RowId='R0060', ColumnId='C0010'" 
-      onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
-    <td th:text="${report.r0060RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0060RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0060_PRODUCT']}"></td>
+    <td th:text="${report['R0060_AVERAGE_QUALIFY']}"
+        th:attr="RowId='R0060', ColumnId='C0010'"
+        onclick="showdetailsbyRowAndColumn(this)"
+        class="right-align clickable-cell"></td>
+    <td th:text="${report['R0060_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0060_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
-    <td>0070</td><td style="font-weight:bold" >2</td>
-    <td style="font-weight:bold" th:text="${report.r0070Product}"></td>
-    <td style="background-color: #b3b6b9" th:text="${report.r0070AverageQualify}" class="right-align"></td>
-    <td style="background-color:#8f9193" class="right-align"></td>
-    <td th:text="${report.r0070RequirementApplied}" class="right-align"></td>
+    <td>0070</td><td style="font-weight:bold">2</td>
+    <td style="font-weight:bold" th:text="${report['R0070_PRODUCT']}"></td>
+    <td style="background-color:#b3b6b9"
+        th:text="${report['R0070_AVERAGE_QUALIFY']}"
+        class="right-align"></td>
+    <td style="background-color:#8f9193"
+        th:text="${report['R0070_REQUIREMENT_RATIOS']}"
+        class="right-align"></td>
+    <td th:text="${report['R0070_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0080</td><td>2.1</td>
-    <td th:text="${report.r0080Product}"></td>
-    <td th:text="${report.r0080AverageQualify}" th:attr="RowId='R0080', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
-    <td th:text="${report.r0080RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0080RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0080_PRODUCT']}"></td>
+    <td th:text="${report['R0080_AVERAGE_QUALIFY']}"
+        th:attr="RowId='R0080', ColumnId='C0010'"
+        onclick="showdetailsbyRowAndColumn(this)"
+        class="right-align clickable-cell"></td>
+    <td th:text="${report['R0080_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0080_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0090</td><td>2.2</td>
-    <td th:text="${report.r0090Product}"></td>
-    <td th:text="${report.r0090AverageQualify}" th:attr="RowId='R0090', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
-    <td th:text="${report.r0090RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0090RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0090_PRODUCT']}"></td>
+    <td th:text="${report['R0090_AVERAGE_QUALIFY']}"
+        th:attr="RowId='R0090', ColumnId='C0010'"
+        onclick="showdetailsbyRowAndColumn(this)"
+        class="right-align clickable-cell"></td>
+    <td th:text="${report['R0090_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0090_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0100</td><td>2.3</td>
-    <td th:text="${report.r0100Product}"></td>
-    <td th:text="${report.r0100AverageQualify}" th:attr="RowId='R0100', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
-    <td th:text="${report.r0100RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0100RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0100_PRODUCT']}"></td>
+    <td th:text="${report['R0100_AVERAGE_QUALIFY']}"
+        th:attr="RowId='R0100', ColumnId='C0010'"
+        onclick="showdetailsbyRowAndColumn(this)"
+        class="right-align clickable-cell"></td>
+    <td th:text="${report['R0100_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0100_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
 <tr style="background-color: #b3b6b9">
     <td>0110</td><td>2.4</td>
-    <td th:text="${report.r0110Product}"></td>
-    <td th:text="${report.r0110AverageQualify}" th:attr="RowId='R0110', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
-    <td th:text="${report.r0110RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0110RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0110_PRODUCT']}"></td>
+    <td th:text="${report['R0110_AVERAGE_QUALIFY']}" th:attr="RowId='R0110', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+    <td th:text="${report['R0110_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0110_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0120</td><td>2.5</td>
-    <td th:text="${report.r0120Product}"></td>
-    <td th:text="${report.r0120AverageQualify}" 
-    th:attr="RowId='R0120', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
-    <td th:text="${report.r0120RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0120RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0120_PRODUCT']}"></td>
+    <td th:text="${report['R0120_AVERAGE_QUALIFY']}" th:attr="RowId='R0120', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+    <td th:text="${report['R0120_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0120_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
-    <td>0130</td><td style="font-weight:bold" >3</td>
-    <td style="font-weight:bold" th:text="${report.r0130Product}"></td>
-    <td style="background-color: #b3b6b9" th:text="${report.r0130AverageQualify}" class="right-align"></td>
-    <td style="background-color:#8f9193" class="right-align"></td>
-    <td th:text="${report.r0130RequirementApplied}" class="right-align"></td>
+    <td>0130</td><td style="font-weight:bold">3</td>
+    <td style="font-weight:bold" th:text="${report['R0130_PRODUCT']}"></td>
+    <td style="background-color:#b3b6b9" th:text="${report['R0130_AVERAGE_QUALIFY']}" class="right-align"></td>
+    <td style="background-color:#8f9193" th:text="${report['R0130_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0130_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0140</td><td>3.1</td>
-    <td th:text="${report.r0140Product}"></td>
-    <td th:text="${report.r0140AverageQualify}" 
-    th:attr="RowId='R0140', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)"
-    class="right-align"></td>
-    <td th:text="${report.r0140RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0140RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0140_PRODUCT']}"></td>
+    <td th:text="${report['R0140_AVERAGE_QUALIFY']}" th:attr="RowId='R0140', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
+    <td th:text="${report['R0140_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0140_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0150</td><td>3.2</td>
-    <td th:text="${report.r0150Product}"></td>
-    <td th:text="${report.r0150AverageQualify}" 
-    th:attr="RowId='R0150', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)"
-    class="right-align"></td>
-    <td th:text="${report.r0150RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0150RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0150_PRODUCT']}"></td>
+    <td th:text="${report['R0150_AVERAGE_QUALIFY']}" th:attr="RowId='R0150', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
+    <td th:text="${report['R0150_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0150_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0160</td><td>3.3</td>
-    <td th:text="${report.r0160Product}"></td>
-    <td th:text="${report.r0160AverageQualify}"
-    th:attr="RowId='R0160', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)"
-    class="right-align"></td>
-    <td th:text="${report.r0160RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0160RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0160_PRODUCT']}"></td>
+    <td th:text="${report['R0160_AVERAGE_QUALIFY']}" th:attr="RowId='R0160', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
+    <td th:text="${report['R0160_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0160_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0170</td><td>3.4</td>
-    <td th:text="${report.r0170Product}"></td>
-    <td th:text="${report.r0170AverageQualify}" 
-    th:attr="RowId='R0170', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)"
-    class="right-align"></td>
-    <td th:text="${report.r0170RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0170RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0170_PRODUCT']}"></td>
+    <td th:text="${report['R0170_AVERAGE_QUALIFY']}" th:attr="RowId='R0170', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
+    <td th:text="${report['R0170_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0170_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0180</td><td>3.5</td>
-    <td th:text="${report.r0180Product}"></td>
-    <td th:text="${report.r0180AverageQualify}" 
-    th:attr="RowId='R0180', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)"
-    class="right-align"></td>
-    <td th:text="${report.r0180RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0180RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0180_PRODUCT']}"></td>
+    <td th:text="${report['R0180_AVERAGE_QUALIFY']}" th:attr="RowId='R0180', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
+    <td th:text="${report['R0180_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0180_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
-    <td>0190</td><td style="font-weight:bold" >4</td>
-    <td style="font-weight:bold" th:text="${report.r0190Product}"></td>
-    <td style="background-color: #b3b6b9" th:text="${report.r0190AverageQualify}" class="right-align"></td>
-    <td style="background-color:#8f9193" class="right-align"></td>
-    <td th:text="${report.r0190RequirementApplied}" class="right-align"></td>
+    <td>0190</td><td style="font-weight:bold">4</td>
+    <td style="font-weight:bold" th:text="${report['R0190_PRODUCT']}"></td>
+    <td style="background-color:#b3b6b9" th:text="${report['R0190_AVERAGE_QUALIFY']}" class="right-align"></td>
+    <td style="background-color:#8f9193" th:text="${report['R0190_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0190_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0200</td><td>4.1</td>
-    <td th:text="${report.r0200Product}"></td>
-    <td th:text="${report.r0200AverageQualify}" 
-    th:attr="RowId='R0200', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)"
-    class="right-align"></td>
-    <td th:text="${report.r0200RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0200RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0200_PRODUCT']}"></td>
+    <td th:text="${report['R0200_AVERAGE_QUALIFY']}" th:attr="RowId='R0200', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
+    <td th:text="${report['R0200_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0200_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0210</td><td>4.2</td>
-    <td th:text="${report.r0210Product}"></td>
-    <td th:text="${report.r0210AverageQualify}" 
-    th:attr="RowId='R0210', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)"
-    class="right-align"></td>
-    <td th:text="${report.r0210RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0210RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0210_PRODUCT']}"></td>
+    <td th:text="${report['R0210_AVERAGE_QUALIFY']}" th:attr="RowId='R0210', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
+    <td th:text="${report['R0210_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0210_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0220</td><td>4.3</td>
-    <td th:text="${report.r0220Product}"></td>
-    <td th:text="${report.r0220AverageQualify}"
-    th:attr="RowId='R0220', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)"
-    class="right-align"></td>
-    <td th:text="${report.r0220RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0220RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0220_PRODUCT']}"></td>
+    <td th:text="${report['R0220_AVERAGE_QUALIFY']}" th:attr="RowId='R0220', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
+    <td th:text="${report['R0220_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0220_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0230</td><td>4.4</td>
-    <td th:text="${report.r0230Product}"></td>
-    <td th:text="${report.r0230AverageQualify}"
-    th:attr="RowId='R0230', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)"
-    class="right-align"></td>
-    <td th:text="${report.r0230RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0230RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0230_PRODUCT']}"></td>
+    <td th:text="${report['R0230_AVERAGE_QUALIFY']}" th:attr="RowId='R0230', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
+    <td th:text="${report['R0230_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0230_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0240</td><td>4.5</td>
-    <td th:text="${report.r0240Product}"></td>
-    <td th:text="${report.r0240AverageQualify}" 
-    th:attr="RowId='R0240', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)"
-    class="right-align"></td>
-    <td th:text="${report.r0240RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0240RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0240_PRODUCT']}"></td>
+    <td th:text="${report['R0240_AVERAGE_QUALIFY']}" th:attr="RowId='R0240', ColumnId='C0010'" onclick="showdetailsbyRowAndColumn(this)" class="right-align"></td>
+    <td th:text="${report['R0240_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0240_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
-    <td>0250</td><td style="font-weight:bold" >5</td>
-    <td style="font-weight:bold" th:text="${report.r0250Product}"></td>
-    <td style="background-color:#b3b6b9"th:text="${report.r0250AverageQualify}" class="right-align"></td>
-    <td style="background-color:#8f9193" class="right-align"></td>
-    <td th:text="${report.r0250RequirementApplied}" class="right-align"></td>
+    <td>0250</td><td style="font-weight:bold">5</td>
+    <td style="font-weight:bold" th:text="${report['R0250_PRODUCT']}"></td>
+    <td style="background-color:#b3b6b9" th:text="${report['R0250_AVERAGE_QUALIFY']}" class="right-align"></td>
+    <td style="background-color:#8f9193" th:text="${report['R0250_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0250_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0260</td><td>5.1</td>
-    <td th:text="${report.r0260Product}"></td>
-    <td style="background-color: #b3b6b9" th:text="${report.r0260AverageQualify}" class="right-align"></td>
-    <td style="background-color:#8f9193" th:text="${report.r0260RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0260RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0260_PRODUCT']}"></td>
+    <td style="background-color:#b3b6b9" th:text="${report['R0260_AVERAGE_QUALIFY']}" class="right-align"></td>
+    <td style="background-color:#8f9193" th:text="${report['R0260_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0260_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
     <td>0270</td><td>5.2</td>
-    <td th:text="${report.r0270Product}"></td>
-    <td style="background-color: #b3b6b9" th:text="${report.r0270AverageQualify}" class="right-align"></td>
-    <td style="background-color:#8f9193" th:text="${report.r0270RequirementRatios}" class="right-align"></td>
-    <td th:text="${report.r0270RequirementApplied}" class="right-align"></td>
+    <td th:text="${report['R0270_PRODUCT']}"></td>
+    <td style="background-color:#b3b6b9" th:text="${report['R0270_AVERAGE_QUALIFY']}" class="right-align"></td>
+    <td style="background-color:#8f9193" th:text="${report['R0270_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0270_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
+
 <tr style="background-color: #b3b6b9">
-    <td>0280</td><td style="font-weight:bold" >6</td>
-    <td style="font-weight:bold" th:text="${report.r0280Product}"></td>
-    <td style="background-color: #b3b6b9" th:text="${report.r0280AverageQualify}" class="right-align"></td>
-    <td style="background-color:#8f9193" class="right-align"></td>
-    <td th:text="${report.r0280RequirementApplied}" class="right-align"></td>
+    <td>0280</td><td style="font-weight:bold">6</td>
+    <td style="font-weight:bold" th:text="${report['R0280_PRODUCT']}"></td>
+    <td style="background-color:#b3b6b9" th:text="${report['R0280_AVERAGE_QUALIFY']}" class="right-align"></td>
+    <td style="background-color:#8f9193" th:text="${report['R0280_REQUIREMENT_RATIOS']}" class="right-align"></td>
+    <td th:text="${report['R0280_REQUIREMENT_APPLIED']}" class="right-align"></td>
 </tr>
 
 								
@@ -1243,23 +1311,25 @@
 							<tbody th:each="report: ${reportdetails}" style="font-family: Arial;">
 							<tr>
 								<td>
-									<a data-toggle="tooltip" class="editrec" title="Click to Edit this Record">
+									<a th:if="${RoleId == 'ADM-M' or RoleId == 'USR-M'}" data-toggle="tooltip" class="editrec" title="Click to Edit this Record">
 																			        <i class="fas fa-edit" style="color: black; cursor:pointer;"
 																			           th:attr="data-reportid=${reportid}, 
-																			                    data-acctNo=${report.acctNumber}, 
-																			                    data-asondate=${#dates.format(report.reportDate, 'dd-MM-yyyy')},
+																			                    data-acctNo=${report.ACCT_NUMBER}, 
+																			                    data-asondate=${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')},
+																			                     data-todate=${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')},
 																			                    data-type=${type}"
 																			           onclick="openBRF1_12Detail(this, 'edit')">
 																			        </i>
 																			    </a>
 		                    	</td>
-		                    	<td th:text="${report.custId}"></td>
-		                    	<td th:text="${report.acctNumber}" ></td>
-		                    	<td th:text="${report.acctName}"></td>
-		                    	<td class="right-align" th:text="${#numbers.formatDecimal(report.acctBalanceInAed, 1, 3, 'POINT')}" style="text-align: right;"></td>
-		                    	<td th:text="${report.rowId}"></td>
-		                    	<td th:text="${report.columnId}"></td>
-		                    	<td th:text="${#dates.format(report.reportDate, 'dd-MM-yyyy')}"></td>
+								<td th:text="${report.CUST_ID}"></td>
+								<td th:text="${report.ACCT_NUMBER}"></td>
+								<td th:text="${report.ACCT_NAME}"></td>
+								<td th:text="${#numbers.formatDecimal(report.ACCT_BALANCE_IN_AED, 1, 3, 'POINT')}"
+								style="text-align: right;"></td>
+								<td style="text-align:left;" th:text="${report.ROW_ID}"></td>
+								<td th:text="${report.COLUMN_ID}"></td>
+								<td th:text="${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')}"></td>
 		                    
 		                   </tr> 
 							</tbody>
@@ -1316,23 +1386,23 @@
 														<div class="row formline" style="margin-top:10px;">
 															<label class="col-sm-2">Customer ID</label>
 															<div class="col-sm-3">
-																<input type="text" th:field="*{custId}" class="form-control form-control-sm"
-																	readonly />
+																<input type="text" th:value="*{CUST_ID}" class="form-control form-control-sm"
+																									readonly />
 															</div>
 
 															<div class="col-sm-1"></div>
 
 															<label class="col-sm-2">Account Number</label>
 															<div class="col-sm-3">
-																<input type="text" th:field="*{acctNumber}" name="acctNumber"
-																	class="form-control form-control-sm" readonly />
+																<input type="text" th:value="*{ACCT_NUMBER}" name="acctNumber"
+																class="form-control form-control-sm" readonly />
 															</div>
 														</div>
 
 														<div class="row formline" style="margin-top:10px;">
 															<label class="col-sm-2">Account Name</label>
 															<div class="col-sm-3">
-																<input type="text" th:field="*{acctName}" class="form-control form-control-sm"
+																<input type="text" th:value="*{ACCT_NAME}" class="form-control form-control-sm"
 																	readonly />
 															</div>
 
@@ -1340,15 +1410,15 @@
 
 															<label class="col-sm-2">Account Balance</label>
 															<div class="col-sm-3">
-																<input type="number" step="0.01" name="acctBalanceInAed" th:field="*{acctBalanceInAed}"
-																	class="form-control form-control-sm" style="text-align:right;" />
+																<input type="number" step="0.01" name="acctBalanceInAed" th:value="*{ACCT_BALANCE_IN_AED}"
+														        class="form-control form-control-sm" style="text-align:right;" />
 															</div>
 														</div>
 
 														<div class="row formline" style="margin-top:10px;">
 															<label class="col-sm-2">Row ID</label>
 															<div class="col-sm-3">
-																<input type="text" th:field="*{rowId}" class="form-control form-control-sm"
+																<input type="text" th:value="*{ROW_ID}" class="form-control form-control-sm"
 																	readonly />
 															</div>
 
@@ -1356,8 +1426,8 @@
 
 															<label class="col-sm-2">Column ID</label>
 															<div class="col-sm-3">
-																<input type="text" th:field="*{columnId}" class="form-control form-control-sm"
-																	readonly />
+															<input type="text" th:value="*{COLUMN_ID}" class="form-control form-control-sm"
+																readonly />
 															</div>
 														</div>
 
@@ -1365,7 +1435,7 @@
 															<label class="col-sm-2">Report Date</label>
 															<div class="col-sm-3">
 																<input type="date" name="reportDate" class="form-control form-control-sm" readonly
-																	th:value="${#dates.format(BRF1_12.reportDate, 'yyyy-MM-dd')}" />
+																	th:value="${#dates.format(BRF1.REPORT_DATE, 'yyyy-MM-dd')}" />
 															</div>
 														</div>
 
@@ -1555,5 +1625,60 @@ div.dataTables_wrapper div.dataTables_info {
 }
 
 </style>
+<script>
+	function openBRF1_12Detail(elem, mode) {
+	    
+	    // 1. Get reportId from the element
+	    var reportId = elem.getAttribute('data-reportid'); 
+	    
+	    var type = elem.getAttribute('data-type');   
 
+	    if (type === "ARCHIVAL") {
+	        showResultModal('BRF', "Archived Data cannot be modified");
+	        return;
+	    }           
+
+	    const acctNo = elem.getAttribute("data-acctNo");
+	    const asondate = elem.getAttribute("data-asondate");
+	    const todate = elem.getAttribute("data-todate");
+	    // 2. Now reportId is defined and can be used in the URL
+	    location.href = `/BRF/Reports/${reportId}/Detailspage?formmode=${mode}&acctNo=${acctNo}&asondate=${asondate}&todate=${todate}`;
+	
+	    }
+	</script>
+<script th:inline="javascript">
+				  $(document).ready(function () {
+				    var table = $('#reportdetails').DataTable({
+				      scrollY: "550px",
+				      scrollX: true,
+				      scrollCollapse: true,
+				      autoWidth: false,
+				      paging: true,
+				      searching: true,
+				      lengthChange: false,
+				      ordering: true,
+				      pageLength: 100,
+				      fixedHeader: true, // ✅ You can simply set it to true
+					  // ✅ Column width settings
+					  order: [],
+					   columnDefs: [
+					     { width: "60px",orderable: false, targets: 0 },   // Edit icon column
+					     { width: "150px", targets: 1 }  ,  // S No column
+						 { width: "300px", targets: 7 }    // S No column
+					   ],
+
+				      dom: '<"d-flex justify-content-between align-items-center mb-2"f p>t'
+				    });
+
+				    // ✅ Fix alignment on resize / zoom
+				    $(window).on('resize', function () {
+				      table.columns.adjust().draw(false);
+				    });
+
+				    // ✅ Fix initial misalignment if loaded at non-100% zoom
+				    setTimeout(function () {
+				      table.columns.adjust().draw(false);
+				    }, 500);
+				  });
+				</script>
 </html>

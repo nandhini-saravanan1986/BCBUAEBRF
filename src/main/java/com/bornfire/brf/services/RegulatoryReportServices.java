@@ -1755,7 +1755,9 @@ public class RegulatoryReportServices {
 				case "BRF2_3":
 				    response = cbuae_brf2_3_reportservice.updateDetailEdit(request);
 				    break;
-
+				case "BRF2_4":
+				    response = cbuae_brf2_4_reportservice.updateDetailEdit(request);
+				    break;
 				default:
 					logger.warn("Unsupported report ID: {}", reportId);
 					response = ResponseEntity.badRequest()
@@ -1780,6 +1782,10 @@ public class RegulatoryReportServices {
 		int rowsAffected = 0;
 
 		switch (reportId) {
+		case "BRF1_12":
+			sql = "UPDATE CBUAE_BRF1_12_SUMMARYTABLE SET ENTITY_FLG = 'Y' WHERE REPORT_DATE = ?";
+			rowsAffected = jdbcTemplate.update(sql, reportdate);
+			break;
 		case "BRF1_1":
 			sql = "UPDATE CBUAE_BRF1_1_SUMMARYTABLE SET ENTITY_FLG = 'Y' WHERE REPORT_DATE = ?";
 			rowsAffected = jdbcTemplate.update(sql, reportdate);
