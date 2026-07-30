@@ -1656,9 +1656,8 @@ public class RegulatoryReportServices {
 		        break;
 		    case "BRF1_2":
 		        modelAndView = cbuae_brf1_2_reportservice.getViewOrEditPage(
-		        		request.getParameter("custId"),
-		        		request.getParameter("acctNo"),
-		                request.getParameter("formmode"));
+		        		   request.getParameter("acctNo"),
+			                request.getParameter("formmode"),request.getParameter("todate"));
 		        break;
 		    case "BRF2_11":
 		        modelAndView = CBUAE_BRF2_11_ReportServices.getViewOrEditPage(
@@ -1788,6 +1787,10 @@ public class RegulatoryReportServices {
 			break;
 		case "BRF1_1":
 			sql = "UPDATE CBUAE_BRF1_1_SUMMARYTABLE SET ENTITY_FLG = 'Y' WHERE REPORT_DATE = ?";
+			rowsAffected = jdbcTemplate.update(sql, reportdate);
+			break;
+		case "BRF1_2":
+			sql = "UPDATE CBUAE_BRF1_2_SUMMARYTABLE SET ENTITY_FLG = 'Y' WHERE REPORT_DATE = ?";
 			rowsAffected = jdbcTemplate.update(sql, reportdate);
 			break;
 		case "BRF2_4":

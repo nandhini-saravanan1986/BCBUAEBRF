@@ -301,8 +301,8 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell4.setCellValue(getVal(record, "R0030_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					}*/
-					if (getVal(record, "R0020_AMOUNT_AED_RESIDENT", Number.class) != null) {
-					    cell4.setCellValue(getVal(record, "R0020_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+					if (getVal(record, "R0030_analy_by_cur_us_dollar", Number.class) != null) {
+					    cell4.setCellValue(getVal(record, "R0030_analy_by_cur_us_dollar", Number.class).doubleValue());
 					    cell4.setCellStyle(numberStyle);
 					}else {
 						cell4.setCellValue("");

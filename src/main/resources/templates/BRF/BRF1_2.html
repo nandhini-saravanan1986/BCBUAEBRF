@@ -3497,15 +3497,14 @@ PURPOSE		: BRFREPORT
 
 
 										<tr>
-											<td style="text-align: center; background-color: #b3b6b9">0940</td>
+											<td style="text-align: center; background-color: #b3b6b9">1080</td>
 											<th style="text-align: center; background-color: #b3b6b9">7</th>
-											<th colspan="13" style=" background-color: #b3b6b9"> MOVEMENT IN PROVISIONS
-												AND INTEREST IN SUSPENSE </th>
+											<th colspan="13" style=" background-color: #b3b6b9"> MOVEMENT IN PROVISIONS AND LEGACY INTEREST/PROFIT IN SUSPENSE</th>
 										</tr>
 
 
 										<tr style="background-color: #b3b6b9">
-											<td style="text-align: center; background-color: #b3b6b9">0950</td>
+											<td style="text-align: center; background-color: #b3b6b9">1090</td>
 											<td style="text-align: right; background-color: #b3b6b9">17.1</td>
 											<td th:text="${report1.r0950_product}"></td>
 											<td style="text-align: right;" th:text="${report1.r0950_stage1_loans}"
@@ -3546,7 +3545,7 @@ PURPOSE		: BRFREPORT
 										</tr>
 
 										<tr style="background-color: #b3b6b9">
-											<td style="text-align: center; background-color: #b3b6b9">0960</td>
+											<td style="text-align: center; background-color: #b3b6b9">0100</td>
 											<td style="text-align: right; background-color: #b3b6b9">17.2</td>
 											<td th:text="${report1.r0960_product}"></td>
 											<td style="text-align: right;" th:text="${report1.r0960_stage1_loans}"
@@ -3587,7 +3586,7 @@ PURPOSE		: BRFREPORT
 										</tr>
 
 										<tr style="background-color: #b3b6b9">
-											<td style="text-align: center; background-color: #b3b6b9">0970</td>
+											<td style="text-align: center; background-color: #b3b6b9">0110</td>
 											<td style="text-align: right; background-color: #b3b6b9">17.3</td>
 											<td th:text="${report1.r0970_product}"></td>
 											<td style="text-align: right;" th:text="${report1.r0970_stage1_loans}"
@@ -3628,7 +3627,7 @@ PURPOSE		: BRFREPORT
 										</tr>
 
 										<tr style="background-color: #b3b6b9">
-											<td style="text-align: center; background-color: #b3b6b9">0980</td>
+											<td style="text-align: center; background-color: #b3b6b9">0120</td>
 											<td style="text-align: right; background-color: #b3b6b9">17.4</td>
 											<td th:text="${report1.r0980_product}"></td>
 											<td style="text-align: right;" th:text="${report1.r0980_stage1_loans}"
@@ -3669,7 +3668,7 @@ PURPOSE		: BRFREPORT
 										</tr>
 
 										<tr style="background-color: #b3b6b9">
-											<td style="text-align: center; background-color: #b3b6b9">0990</td>
+											<td style="text-align: center; background-color: #b3b6b9">0130</td>
 											<td style="text-align: right; background-color: #b3b6b9">17.5</td>
 											<td th:text="${report1.r0990_product}"></td>
 											<td style="text-align: right;background-color: #b3b6b9"
@@ -3699,7 +3698,7 @@ PURPOSE		: BRFREPORT
 										</tr>
 
 										<tr>
-											<td style="text-align: center; background-color: #b3b6b9">1000</td>
+											<td style="text-align: center; background-color: #b3b6b9">1140</td>
 											<td style="text-align: right; background-color: #b3b6b9">18</td>
 											<th colspan="13" style=" background-color: #b3b6b9">Memorandum Accounts
 												(Break down of IFRS 9 Impairment Reserve included in other reserves
@@ -3707,7 +3706,7 @@ PURPOSE		: BRFREPORT
 										</tr>
 
 										<tr>
-											<td style="text-align: center; background-color: #b3b6b9">1010</td>
+											<td style="text-align: center; background-color: #b3b6b9">1150</td>
 											<td style="text-align: right; background-color: #b3b6b9">18.1</td>
 
 											<td th:text="${report1.r1010_product}"></td>
@@ -3727,7 +3726,7 @@ PURPOSE		: BRFREPORT
 										</tr>
 
 										<tr>
-											<td style="text-align: center; background-color: #b3b6b9">1020</td>
+											<td style="text-align: center; background-color: #b3b6b9">1160</td>
 											<td style="text-align: right; background-color: #b3b6b9">18.2</td>
 											<td th:text="${report1.r1020_product}"></td>
 											<td style=" background-color: #b3b6b9">
@@ -3783,20 +3782,20 @@ PURPOSE		: BRFREPORT
 																					<a data-toggle="tooltip" class="editrec" title="Click to Edit this Record">
 																				        <i class="fas fa-edit" style="color: black; cursor:pointer;"
 																				           th:attr="data-reportid=${reportid}, 
-																		                    data-acctNo=${report.acctNumber}, 
-																				            data-asondate=${#dates.format(report.reportDate, 'dd-MM-yyyy')},
+																		                    data-acctNo=${report.ACCT_NUMBER}, 
+																				            data-asondate=${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')},
 																			               data-type=${type}"
 																				           onclick="openBRF1_2Detail(this, 'edit')">
 																					    </i>
 														 						    </a>
 																				</td>
-																				<td th:text="${report.custId}"></td>
-																				<td th:text="${report.acctNumber}"></td>
-																				<td th:text="${report.acctName}"></td>
-																				<td  th:text="${#numbers.formatDecimal(report.acctBalanceInAed, 1, 3, 'POINT')}" style="text-align: right;"></td>
-																				<td th:text="${report.rowId}"></td>
-																				<td th:text="${report.columnId}"></td>
-																				<td th:text="${#dates.format(report.reportDate, 'dd-MM-yyyy')}"></td>
+																				<td th:text="${report.CUST_ID}"></td>
+																				<td th:text="${report.ACCT_NUMBER}"></td>
+																				<td th:text="${report.ACCT_NAME}"></td>
+																				<td  th:text="${#numbers.formatDecimal(report.ACCT_BALANCE_IN_AED, 1, 3, 'POINT')}" style="text-align: right;"></td>
+																				<td th:text="${report.ROW_ID}"></td>
+																				<td th:text="${report.COLUMN_ID}"></td>
+																				<td th:text="${#dates.format(report.REPORT_DATE, 'dd-MM-yyyy')}"></td>
 
 																			</tr>
 																		</tbody>
