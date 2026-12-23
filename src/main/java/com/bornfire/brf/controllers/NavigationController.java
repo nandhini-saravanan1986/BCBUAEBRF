@@ -296,6 +296,8 @@ public class NavigationController {
 		String WORKCLASSAC = (String) req.getSession().getAttribute("WORKCLASS");
 		String ROLEIDAC = (String) req.getSession().getAttribute("ROLEID");
 		md.addAttribute("RuleIDType", accessandrolesrepository.roleidtype());
+		md.addAttribute("WORKCLASSAC", WORKCLASSAC);
+		md.addAttribute("ROLEIDAC", ROLEIDAC);
 
 		System.out.println("work class is : " + WORKCLASSAC);
 		// Logging Navigation
@@ -307,8 +309,6 @@ public class NavigationController {
 		if (formmode == null || formmode.equals("list")) {
 
 			md.addAttribute("formmode", "list");// to set which form - valid values are "edit" , "add" & "list"
-			md.addAttribute("WORKCLASSAC", WORKCLASSAC);
-			md.addAttribute("ROLEIDAC", ROLEIDAC);
 			md.addAttribute("loginuserid", loginuserid);
 
 			Iterable<UserProfile> user = loginServices.getUsersList();
@@ -334,10 +334,10 @@ public class NavigationController {
 			md.addAttribute("formmode", formmode);
 			md.addAttribute("userProfile", loginServices.getUser(""));
 		} else if (formmode.equals("verify")) {
-			md.addAttribute("WORKCLASSAC", WORKCLASSAC);
-			md.addAttribute("ROLEIDAC", ROLEIDAC);
+			UserProfile profileToVerify = loginServices.getUser(userid);
 			md.addAttribute("formmode", formmode);
-			md.addAttribute("userProfile", loginServices.getUser(userid));
+			md.addAttribute("userProfile", profileToVerify);
+			md.addAttribute("makerRole", loginServices.getMakerRole(profileToVerify));
 
 		} else {
 

@@ -261,10 +261,9 @@ font-family: verdana;
 
 	function fnClick(a) {
 	    var userid = a.getAttribute("data-userid");
-	    var WORKCLASS = a.getAttribute("data-WORKCLASS");
 	    var roleid = a.getAttribute("data-roleid");
 
-	    if (WORKCLASS !== "C" && roleid !== "MGR") {
+	    if (roleid !== "ADM-M" && roleid !== "MGR") {
 	        alert('You do not have Modification access.');
 	    } else {
 	        location.href = 'UserProfile?formmode=edit&userid=' + userid;
@@ -290,10 +289,9 @@ font-family: verdana;
 	
 	function fnClick1(a) {
 	    var userid = a.getAttribute("data-userid");
-	    var WORKCLASS = a.getAttribute("data-WORKCLASS");
 	    var roleid = a.getAttribute("data-roleid");
 
-	    if (WORKCLASS !== "C" && roleid !== "MGR") {
+	    if (roleid !== "ADM-C" && roleid !== "MGR") {
 	        alert('You do not have verification access.');
 	    } else {
 	        location.href = 'UserProfile?formmode=verify&userid=' + userid;
@@ -313,21 +311,14 @@ font-family: verdana;
 	}
 
 	function verify(a) {
-	    var entryuser = a.getAttribute("data-entry_user");
-	    var modifyuser = a.getAttribute("data-modify_user");
-	    
-	    var roleid = a.getAttribute("data-roleid");
-	   
-	    var loginuser = /*[[${session.USERID}]]*/ null;
-		
-	    if (roleid !== "MGR") {
-	        // For non-MGR users, block same-user verification
-	        if ((modifyuser !== null && modifyuser === loginuser) ||
-	            (modifyuser === null && entryuser === loginuser)) {
-	            $("#alertmsg").text("Same user cannot verify");
-	            $('#alert').modal("toggle");
-	            return;
-	        }
+	    var makerRole = a.getAttribute("data-maker_role");
+	    var loginRole = /*[[${session.ROLEID}]]*/ null;
+
+	    // MGR can verify any user, ADM-C only the users made by ADM-M
+	    if (loginRole !== "MGR" && !(loginRole === "ADM-C" && makerRole === "ADM-M")) {
+	        $("#alertmsg").text("You cannot verify this user");
+	        $('#alert').modal("toggle");
+	        return;
 	    }
 
 	  
@@ -723,7 +714,7 @@ function cancelpop() {
 					</div>
 					<div class="custom-tab-btn-group nav-buttons float-right">
 						<button type="button" class="custom-tab-btn"
-							th:if="${WORKCLASSAC}=='M' OR ${ROLEIDAC}=='ADM' OR ${ROLEIDAC}=='MGR'" id="custom-tab-btnAdd"
+							th:if="${ROLEIDAC}=='ADM-M' OR ${ROLEIDAC}=='MGR'" id="custom-tab-btnAdd"
 							onclick="adduser();">Create User</button>
 
 					</div>
@@ -1240,6 +1231,7 @@ function cancelpop() {
 									
 									<select th:field="*{role_id}" th:value="${role_id}"
 	id="roleId" class="form-control form-control-sm"
+	th:disabled="${formmode}=='edit' AND ${ROLEIDAC}!='MGR'"
 	onchange="roledesc();" autocomplete="off" required>
 	<option value="">SELECT</option>
 	<option th:each="monitoringparam : ${RuleIDType}"
@@ -1710,8 +1702,7 @@ function cancelpop() {
 								onclick="home();">Home</button> -->
 							<button  th:if="${formmode == 'verify' and userProfile.entity_flg == 'N'}"  type="button"
 								class="custom-tab-btn"
-								th:attr="data-userid=${userProfile.userid},data-roleid=${ROLEIDAC},
-								data-entry_user=${userProfile.entry_user},data-modify_user=${userProfile.modify_user}"
+								th:attr="data-userid=${userProfile.userid},data-maker_role=${makerRole}"
 								onclick="verify(this);" id="custom-tab-btnModify">Verify</button>
 
 						<!-- 

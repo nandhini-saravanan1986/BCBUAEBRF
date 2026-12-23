@@ -223,6 +223,9 @@ PURPOSE		: Access the Modules by Role
 		    };
 
 		    if (roleIdSelect) {
+		        limitAdminMenu();
+		        roleIdSelect.addEventListener("change", limitAdminMenu);
+
 		        roleIdSelect.addEventListener("change", function () {
 		            const selectedRoleId = roleIdSelect.value;
 
@@ -273,8 +276,27 @@ PURPOSE		: Access the Modules by Role
 		    }
 		});
 
+		// User maker and checker roles cannot get the Admin menu
+		function limitAdminMenu() {
+		    var isUserRole = document.getElementById("roleId").value.startsWith("USR");
+
+		    $("#Admin").prop("disabled", isUserRole);
+		    if (isUserRole) {
+		        $("#Admin").prop("checked", false);
+		    }
+		}
+
 		function verifySubmit(a) {
 		    var roleId = document.getElementById("roleId").value;
+		    var entryUser = a.getAttribute("data-entryUser");
+		    var modifyUser = a.getAttribute("data-modifyUser");
+		    var loginUser = /*[[${session.USERID}]]*/ '';
+
+		    if (entryUser === loginUser || modifyUser === loginUser) {
+		        $("#alertmsg").text("Maker-Checker Violation: Same user cannot verify.");
+		        $('#alert').modal("toggle");
+		        return false;
+		    }
 
 		    if (!roleId) {
 		        $("#alertmsg").text("Role ID is required.");
@@ -691,7 +713,7 @@ PURPOSE		: Access the Modules by Role
 												</div>
 
 												<!-- Hidden field to store selected menu list as comma-separated -->
-												<input type="hidden" id="menuListHidden" name="menulist"  />
+												<input type="hidden" id="menuListHidden" />
 
 												<!-- Modal for Menu List -->
 												<div class="modal fade" id="finusers">

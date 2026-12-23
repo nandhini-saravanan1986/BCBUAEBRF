@@ -18,6 +18,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.bornfire.brf.config.FieldMerger;
 import com.bornfire.brf.entities.AccessAndRoles;
 import com.bornfire.brf.entities.AccessandRolesRepository;
 
@@ -86,21 +87,25 @@ public class AccessAndRolesServices {
 
 	        AccessAndRoles existing = user.get();
 
-	        alertparam.setAdmin(adminValue);
-	        alertparam.setBrfReports(BRF_ReportsValue);
-	        alertparam.setARCHIVALS(Archival);
-	        alertparam.setAudit_us(auditUsValue);
-	        alertparam.setMenulist(finalString.isEmpty() ? existing.getMenulist() : finalString);
+	        // Merge the form values into the stored role so columns not on the form keep their data
+	        FieldMerger.merge(alertparam, existing);
 
-	        alertparam.setDelFlg("N");
-	        alertparam.setModifyFlg("Y");
-	        alertparam.setEntityFlg("N");
-	        alertparam.setEntryUser(existing.getEntryUser());
-	        alertparam.setEntryTime(existing.getEntryTime());
-	        alertparam.setModifyUser(USERID);
-	        alertparam.setModifyTime(new Date());
+	        // Menu columns change only when the menus were picked again
+	        if (finalString != null && !finalString.isEmpty()) {
+	            existing.setAdmin(adminValue);
+	            existing.setBrfReports(BRF_ReportsValue);
+	            existing.setARCHIVALS(Archival);
+	            existing.setAudit_us(auditUsValue);
+	            existing.setMenulist(finalString);
+	        }
 
-	        accessandrolesrepository.save(alertparam);
+	        existing.setDelFlg("N");
+	        existing.setModifyFlg("Y");
+	        existing.setEntityFlg("N");
+	        existing.setModifyUser(USERID);
+	        existing.setModifyTime(new Date());
+
+	        accessandrolesrepository.save(existing);
 	        msg = "Role Edited Successfully";
 
 	    } else if ("delete".equalsIgnoreCase(formmode)) {

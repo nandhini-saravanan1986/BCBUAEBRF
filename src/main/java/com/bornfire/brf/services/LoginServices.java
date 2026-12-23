@@ -40,6 +40,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ResourceUtils;
 
+import com.bornfire.brf.config.FieldMerger;
 import com.bornfire.brf.config.PasswordEncryption;
 import com.bornfire.brf.entities.UserProfile;
 import com.bornfire.brf.entities.UserProfileRep;
@@ -398,9 +399,10 @@ public String addUser(UserProfile userProfile, String formmode, String inputUser
                 	    changes,
                 	    "User profile updated"                	    
                 	);
-                
-                
-                userProfileRep.save(userProfile);
+
+                // Merge the form values into the stored user so columns not on the form keep their data
+                FieldMerger.merge(userProfile, up);
+                userProfileRep.save(up);
                 msg = "User Edited Successfully";
             } else {
                 msg = "User Not found to edit";
@@ -477,7 +479,11 @@ public String verifyUser(UserProfile userProfile, String inputUser) {
 
 			
 			auditservice.createBusinessAudit(userProfile.getUserid(), "Verify", "userProfile-verify", null,"XBRL_USER_PROFILE_TABLE");
-			userProfileRep.save(userProfile);
+
+			// Merge the form values into the stored user so columns not on the form keep their data
+			UserProfile stored = up.get();
+			FieldMerger.merge(userProfile, stored);
+			userProfileRep.save(stored);
 			
 			
 		}
@@ -491,6 +497,23 @@ public String verifyUser(UserProfile userProfile, String inputUser) {
 
 	return msg;
 }
+
+	// Role of the user who last created or modified this user
+	public String getMakerRole(UserProfile user) {
+
+		String maker = user.getModify_user() != null ? user.getModify_user() : user.getEntry_user();
+
+		if (maker == null) {
+			return "";
+		}
+
+		Optional<UserProfile> makerProfile = userProfileRep.findById(maker);
+
+		if (makerProfile.isPresent() && makerProfile.get().getRole_id() != null) {
+			return makerProfile.get().getRole_id();
+		}
+		return "";
+	}
 
 	public String passwordReset(UserProfile userprofile, String userid) {
 
