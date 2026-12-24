@@ -1022,8 +1022,9 @@
 					<!-- Bottom row: Menu -->
 					<div class="px-5 py-1" style="height:40px">
 						<ul class="nav-links d-flex gap-4">
-							<li class="nav-item"><a class="nav-link" th:href="@{/Dashboard}"
-									style=" text-align: center; color: black;">Home</a>
+							<li class="nav-item"><a class="nav-link" id="Dashboard" onclick="contentLoad(this)"
+                                 href="#" style="text-align: center; color: black;">Home</a>
+                            </li>
 							</li>
 							<li class="nav-item dropdown" style="text-align: center;"
 								th:if="${session.DOMAINID != null and #strings.containsIgnoreCase(session.DOMAINID, 'admin')}">
@@ -1053,8 +1054,23 @@
 
 										</ul>
 									</li>
-								</ul>
+									<li class="dropdown-submenu"
+								        th:if="${session.DOMAINID != null and #strings.containsIgnoreCase(session.DOMAINID, 'AUDIT_US')}">
+								        <a href="#" class="nav-link dropdown-toggle">Audit</a>
+								        <ul class="dropdown-menu">
+									        <li>
+										        <a href="#" class="nav-link" id="User_Audit" onclick="contentLoad(this)">User
+											       Audit</a>
+									        </li>
+									        <li>
+										        <a href="#" class="nav-link" id="Service_Audit"
+											      onclick="contentLoad(this)">Service Audit</a>
+									        </li>
+								       </ul>
+							       </li>
+							    </ul>
 							</li>
+							
 
 							<li class="nav-item dropdown" style=" text-align: center;"
 								th:if="${session.DOMAINID != null and #strings.containsIgnoreCase(session.DOMAINID, 'BRF_Reports')}">
@@ -1107,22 +1123,6 @@
 								</ul>
 
 
-							</li>
-
-							<li class="nav-item dropdown" style=" text-align: center;"
-								th:if="${session.DOMAINID != null and #strings.containsIgnoreCase(session.DOMAINID, 'AUDIT_US')}">
-								<a href="#" class="dropdown-toggle">Audit</a>
-								<ul class="dropdown-menu">
-
-									<li>
-										<a href="#" class="nav-link" id="User_Audit" onclick="contentLoad(this)">User
-											Audit</a>
-									</li>
-									<li>
-										<a href="#" class="nav-link" id="Service_Audit"
-											onclick="contentLoad(this)">Service Audit</a>
-									</li>
-								</ul>
 							</li>
 
 							<!-- <li class="nav-item dropdown" style=" text-align: center;">

@@ -70,9 +70,16 @@ public class BrfWebSecurity extends WebSecurityConfigurerAdapter {
 		http.authorizeRequests().antMatchers("/webjars/**", "/images/**", "/login*", "/freezeColumn/**","favicon.ico").permitAll()
 				.anyRequest().authenticated().and().formLogin().loginPage("/login").permitAll()
 				.failureHandler(xbrlAuthFailHandle()).successHandler(xbrlAuthSuccessHandle())
-				.usernameParameter("userid").and().logout().permitAll().and()
-				.logout().logoutSuccessHandler(xbrlLogoutSuccessHandler()).permitAll()
-				.and().sessionManagement().maximumSessions(1)
+				.usernameParameter("userid").and().logout().permitAll().and()      
+				.logout()                                                          // logout handler
+				    .addLogoutHandler((request, response, authentication) -> {
+				        if (request.getSession().getAttribute("USERID") != null) {
+				            String userId = (String) request.getSession().getAttribute("USERID");
+				            auditService.createBusinessAudit(userId, "Logout", null, null, "BRF_USER_PROFILE_TABLE");
+				        }
+				    })
+				    .logoutSuccessHandler(xbrlLogoutSuccessHandler()).permitAll()
+				.and().sessionManagement().maximumSessions(1)                      
 				.maxSessionsPreventsLogin(false);
 				
 
