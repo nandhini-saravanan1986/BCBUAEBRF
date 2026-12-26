@@ -46,8 +46,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationAdapter;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.ModelAndView;
-
-import com.bornfire.brf.entities.CBUAE_BRF1_12_Detail_Entity;
+//
+//import com.bornfire.brf.entities.CBUAE_BRF1_12_Detail_Entity;
 import com.bornfire.brf.entities.CBUAE_BRF1_3_Archival_Summary_Entity;
 import com.bornfire.brf.entities.CBUAE_BRF1_3_Archival_Summary_Repo;
 import com.bornfire.brf.entities.CBUAE_BRF1_3_Detail_Entity;
@@ -82,6 +82,17 @@ public class CBUAE_BRF1_3_ReportService {
 
 	SimpleDateFormat dateformat = new SimpleDateFormat("dd-MMM-yyyy");
 
+	// Accepts 30/06/2025, 30-06-2025 and 30-Jun-2025
+	private Date parseReportDate(String value) throws ParseException {
+		String pattern = "dd-MMM-yyyy";
+		if (value.contains("/")) {
+			pattern = "dd/MM/yyyy";
+		} else if (value.matches("\\d{2}-\\d{2}-\\d{4}")) {
+			pattern = "dd-MM-yyyy";
+		}
+		return new SimpleDateFormat(pattern, java.util.Locale.ENGLISH).parse(value);
+	}
+
 	public ModelAndView getBRF1_3View(String reportId, String fromdate, String todate, String currency, String dtltype,
 			Pageable pageable, String type, String version) {
 
@@ -93,9 +104,9 @@ public class CBUAE_BRF1_3_ReportService {
 		if (type.equals("ARCHIVAL") & version != null) {
 			List<CBUAE_BRF1_3_Archival_Summary_Entity> T1Master = new ArrayList<CBUAE_BRF1_3_Archival_Summary_Entity>();
 			try {
-				Date d1 = dateformat.parse(todate);
+				Date d1 = parseReportDate(todate);
 
-				T1Master = BRF1_3_Archival_Summary_Repo.getdatabydateListarchival(dateformat.parse(todate), version);
+				T1Master = BRF1_3_Archival_Summary_Repo.getdatabydateListarchival(parseReportDate(todate), version);
 
 			} catch (ParseException e) {
 				e.printStackTrace();
@@ -106,8 +117,8 @@ public class CBUAE_BRF1_3_ReportService {
 		else {
 			List<CBUAE_BRF1_3_Summary_Entity> T1Master = new ArrayList<CBUAE_BRF1_3_Summary_Entity>();
 			try {
-				Date d1 = dateformat.parse(todate);
-				T1Master = BRF1_3_Summary_Repo.getdatabydateList(dateformat.parse(todate));
+				Date d1 = parseReportDate(todate);
+				T1Master = BRF1_3_Summary_Repo.getdatabydateList(parseReportDate(todate));
 
 			} catch (ParseException e) {
 				e.printStackTrace();
@@ -140,7 +151,7 @@ public class CBUAE_BRF1_3_ReportService {
 		if (type.equals("ARCHIVAL") & version != null) {
 			List<CBUAE_BRF1_3__Archival_Detail_Entity> T1Dt1 = new ArrayList<CBUAE_BRF1_3__Archival_Detail_Entity>();
 			try {
-				Date d1 = dateformat.parse(todate);
+				Date d1 = parseReportDate(todate);
 				String rowId = null;
 				String columnId = null;
 
@@ -155,12 +166,12 @@ public class CBUAE_BRF1_3_ReportService {
 
 				if (rowId != null && columnId != null) {
 					T1Dt1 = BRF1_3_archival_detail_repo.GetDataByRowIdAndColumnId(rowId, columnId,
-							dateformat.parse(todate), version);
+							parseReportDate(todate), version);
 
 					System.out.println("countavd" + T1Dt1.size());
 				} else {
 
-					T1Dt1 = BRF1_3_archival_detail_repo.getdatabydateList(dateformat.parse(todate), version);
+					T1Dt1 = BRF1_3_archival_detail_repo.getdatabydateList(parseReportDate(todate), version);
 					System.out.println("countavd" + T1Dt1.size());
 				}
 
@@ -176,7 +187,7 @@ public class CBUAE_BRF1_3_ReportService {
 			List<CBUAE_BRF1_3_Detail_Entity> T1Dt1 = new ArrayList<>();
 
 			try {
-				Date d1 = dateformat.parse(todate);
+				Date d1 = parseReportDate(todate);
 
 				String rowId = null;
 				String columnId = null;
@@ -191,10 +202,10 @@ public class CBUAE_BRF1_3_ReportService {
 				}
 
 				if (rowId != null && columnId != null) {
-					T1Dt1 = BRF1_3_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId, dateformat.parse(todate));
+					T1Dt1 = BRF1_3_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId, parseReportDate(todate));
 				} else {
-					T1Dt1 = BRF1_3_DETAIL_Repo.getdatabydateList(dateformat.parse(todate),currentPage,pageSize);
-					totalPages=BRF1_3_DETAIL_Repo.getdatacount(dateformat.parse(todate));
+					T1Dt1 = BRF1_3_DETAIL_Repo.getdatabydateList(parseReportDate(todate),currentPage,pageSize);
+					totalPages=BRF1_3_DETAIL_Repo.getdatacount(parseReportDate(todate));
 					mv.addObject("pagination","YES");
 				}
 				mv.addObject("reportdetails", T1Dt1);
@@ -241,7 +252,7 @@ public class CBUAE_BRF1_3_ReportService {
 					type, version);
 			return ARCHIVALreport;
 		}
-		List<CBUAE_BRF1_3_Summary_Entity> dataList = BRF1_3_Summary_Repo.getdatabydateList(dateformat.parse(todate));
+		List<CBUAE_BRF1_3_Summary_Entity> dataList = BRF1_3_Summary_Repo.getdatabydateList(parseReportDate(todate));
 
 		if (dataList.isEmpty()) {
 			logger.warn("Service: No data found for BRF1.3 report. Returning empty result.");
@@ -316,6 +327,8 @@ public class CBUAE_BRF1_3_ReportService {
 					}
 
 					// row10
+					 row = sheet.getRow(startRow + i);
+
 					// Column E
 					Cell cell4 = row.createCell(4);
 					if (record.getR0020_year_to_date() != null) {
@@ -352,13 +365,13 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row14
-					row = sheet.getRow(13);
+					// row13
+					row = sheet.getRow(12);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0060_year_to_date() != null) {
-						cell4.setCellValue(record.getR0060_year_to_date().doubleValue());
+					if (record.getR0050_year_to_date() != null) {
+						cell4.setCellValue(record.getR0050_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -469,13 +482,13 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row24
-					row = sheet.getRow(23);
+					// row23
+					row = sheet.getRow(22);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0160_year_to_date() != null) {
-						cell4.setCellValue(record.getR0160_year_to_date().doubleValue());
+					if (record.getR0150_year_to_date() != null) {
+						cell4.setCellValue(record.getR0150_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -547,13 +560,13 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row31
-					row = sheet.getRow(30);
+					// row30
+					row = sheet.getRow(29);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0230_year_to_date() != null) {
-						cell4.setCellValue(record.getR0230_year_to_date().doubleValue());
+					if (record.getR0220_year_to_date() != null) {
+						cell4.setCellValue(record.getR0220_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -586,6 +599,19 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
+					// row34
+					row = sheet.getRow(33);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0260_year_to_date() != null) {
+						cell4.setCellValue(record.getR0260_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
 					// row35
 					row = sheet.getRow(34);
 
@@ -606,19 +632,6 @@ public class CBUAE_BRF1_3_ReportService {
 					cell4 = row.createCell(4);
 					if (record.getR0280_year_to_date() != null) {
 						cell4.setCellValue(record.getR0280_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row37
-					row = sheet.getRow(36);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0290_year_to_date() != null) {
-						cell4.setCellValue(record.getR0290_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -651,39 +664,39 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row43
-					row = sheet.getRow(42);
+					// row40
+					row = sheet.getRow(39);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0350_year_to_date() != null) {
-						cell4.setCellValue(record.getR0350_year_to_date().doubleValue());
+					if (record.getR0320_year_to_date() != null) {
+						cell4.setCellValue(record.getR0320_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row44
-					row = sheet.getRow(43);
+					// row41
+					row = sheet.getRow(40);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0360_year_to_date() != null) {
-						cell4.setCellValue(record.getR0360_year_to_date().doubleValue());
+					if (record.getR0330_year_to_date() != null) {
+						cell4.setCellValue(record.getR0330_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row45
-					row = sheet.getRow(44);
+					// row42
+					row = sheet.getRow(41);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0370_year_to_date() != null) {
-						cell4.setCellValue(record.getR0370_year_to_date().doubleValue());
+					if (record.getR0340_year_to_date() != null) {
+						cell4.setCellValue(record.getR0340_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -697,6 +710,19 @@ public class CBUAE_BRF1_3_ReportService {
 					cell4 = row.createCell(4);
 					if (record.getR0380_year_to_date() != null) {
 						cell4.setCellValue(record.getR0380_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
+					// row47
+					row = sheet.getRow(46);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0390_year_to_date() != null) {
+						cell4.setCellValue(record.getR0390_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -729,19 +755,6 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row50
-					row = sheet.getRow(49);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0420_year_to_date() != null) {
-						cell4.setCellValue(record.getR0420_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
 					// row51
 					row = sheet.getRow(50);
 
@@ -768,6 +781,19 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
+					// row53
+					row = sheet.getRow(52);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0450_year_to_date() != null) {
+						cell4.setCellValue(record.getR0450_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
 					// row54
 					row = sheet.getRow(53);
 
@@ -781,13 +807,13 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row56
-					row = sheet.getRow(55);
+					// row55
+					row = sheet.getRow(54);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0480_year_to_date() != null) {
-						cell4.setCellValue(record.getR0480_year_to_date().doubleValue());
+					if (record.getR0470_year_to_date() != null) {
+						cell4.setCellValue(record.getR0470_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -872,26 +898,13 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row63
-					row = sheet.getRow(62);
+					// row65
+					row = sheet.getRow(64);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0550_year_to_date() != null) {
-						cell4.setCellValue(record.getR0550_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row64
-					row = sheet.getRow(63);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0560_year_to_date() != null) {
-						cell4.setCellValue(record.getR0560_year_to_date().doubleValue());
+					if (record.getR0570_year_to_date() != null) {
+						cell4.setCellValue(record.getR0570_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -989,19 +1002,6 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row73
-					row = sheet.getRow(72);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0650_year_to_date() != null) {
-						cell4.setCellValue(record.getR0650_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
 					// row75
 					row = sheet.getRow(74);
 
@@ -1093,6 +1093,19 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
+					// row82
+					row = sheet.getRow(81);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0740_year_to_date() != null) {
+						cell4.setCellValue(record.getR0740_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
 					// row84
 					row = sheet.getRow(83);
 
@@ -1132,32 +1145,6 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row87
-					row = sheet.getRow(86);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0790_year_to_date() != null) {
-						cell4.setCellValue(record.getR0790_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row88
-					row = sheet.getRow(87);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0800_year_to_date() != null) {
-						cell4.setCellValue(record.getR0800_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
 					// row89
 					row = sheet.getRow(88);
 
@@ -1191,6 +1178,32 @@ public class CBUAE_BRF1_3_ReportService {
 					cell4 = row.createCell(4);
 					if (record.getR0830_year_to_date() != null) {
 						cell4.setCellValue(record.getR0830_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
+					// row92
+					row = sheet.getRow(91);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0840_year_to_date() != null) {
+						cell4.setCellValue(record.getR0840_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
+					// row93
+					row = sheet.getRow(92);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0850_year_to_date() != null) {
+						cell4.setCellValue(record.getR0850_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -1314,6 +1327,19 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
+					// row103
+					row = sheet.getRow(102);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0950_year_to_date() != null) {
+						cell4.setCellValue(record.getR0950_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
 					// row104
 					row = sheet.getRow(103);
 
@@ -1321,19 +1347,6 @@ public class CBUAE_BRF1_3_ReportService {
 					cell4 = row.createCell(4);
 					if (record.getR0960_year_to_date() != null) {
 						cell4.setCellValue(record.getR0960_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row105
-					row = sheet.getRow(104);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0970_year_to_date() != null) {
-						cell4.setCellValue(record.getR0970_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -1353,7 +1366,20 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row109
+					// row107
+					row = sheet.getRow(106);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0990_year_to_date() != null) {
+						cell4.setCellValue(record.getR0990_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
+										// row109
 					row = sheet.getRow(108);
 
 					// Column E
@@ -1563,14 +1589,14 @@ public class CBUAE_BRF1_3_ReportService {
 		}
 	}
 
-	public byte[] getBRF1_3ExcelARCHIVAL(String filename, String reportId, String fromdate, String todate,
+		public byte[] getBRF1_3ExcelARCHIVAL(String filename, String reportId, String fromdate, String todate,
 			String currency, String dtltype, String type, String version) throws Exception {
 		logger.info("Service: Starting Archival Excel generation process in memory.");
 		if (type.equals("ARCHIVAL") & version != null) {
 
 		}
 		List<CBUAE_BRF1_3_Archival_Summary_Entity> dataList = BRF1_3_Archival_Summary_Repo
-				.getdatabydateListarchival(dateformat.parse(todate), version);
+				.getdatabydateListarchival(parseReportDate(todate), version);
 		if (dataList.isEmpty()) {
 			logger.warn("Service: No data found for BRF1.3 report. Returning empty result.");
 			return new byte[0];
@@ -1644,6 +1670,8 @@ public class CBUAE_BRF1_3_ReportService {
 					}
 
 					// row10
+					 row = sheet.getRow(startRow + i);
+
 					// Column E
 					Cell cell4 = row.createCell(4);
 					if (record.getR0020_year_to_date() != null) {
@@ -1680,13 +1708,13 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row14
-					row = sheet.getRow(13);
+					// row13
+					row = sheet.getRow(12);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0060_year_to_date() != null) {
-						cell4.setCellValue(record.getR0060_year_to_date().doubleValue());
+					if (record.getR0050_year_to_date() != null) {
+						cell4.setCellValue(record.getR0050_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -1797,13 +1825,13 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row24
-					row = sheet.getRow(23);
+					// row23
+					row = sheet.getRow(22);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0160_year_to_date() != null) {
-						cell4.setCellValue(record.getR0160_year_to_date().doubleValue());
+					if (record.getR0150_year_to_date() != null) {
+						cell4.setCellValue(record.getR0150_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -1875,13 +1903,13 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row31
-					row = sheet.getRow(30);
+					// row30
+					row = sheet.getRow(29);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0230_year_to_date() != null) {
-						cell4.setCellValue(record.getR0230_year_to_date().doubleValue());
+					if (record.getR0220_year_to_date() != null) {
+						cell4.setCellValue(record.getR0220_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -1914,6 +1942,19 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
+					// row34
+					row = sheet.getRow(33);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0260_year_to_date() != null) {
+						cell4.setCellValue(record.getR0260_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
 					// row35
 					row = sheet.getRow(34);
 
@@ -1934,19 +1975,6 @@ public class CBUAE_BRF1_3_ReportService {
 					cell4 = row.createCell(4);
 					if (record.getR0280_year_to_date() != null) {
 						cell4.setCellValue(record.getR0280_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row37
-					row = sheet.getRow(36);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0290_year_to_date() != null) {
-						cell4.setCellValue(record.getR0290_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -1979,39 +2007,39 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row43
-					row = sheet.getRow(42);
+					// row40
+					row = sheet.getRow(39);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0350_year_to_date() != null) {
-						cell4.setCellValue(record.getR0350_year_to_date().doubleValue());
+					if (record.getR0320_year_to_date() != null) {
+						cell4.setCellValue(record.getR0320_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row44
-					row = sheet.getRow(43);
+					// row41
+					row = sheet.getRow(40);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0360_year_to_date() != null) {
-						cell4.setCellValue(record.getR0360_year_to_date().doubleValue());
+					if (record.getR0330_year_to_date() != null) {
+						cell4.setCellValue(record.getR0330_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row45
-					row = sheet.getRow(44);
+					// row42
+					row = sheet.getRow(41);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0370_year_to_date() != null) {
-						cell4.setCellValue(record.getR0370_year_to_date().doubleValue());
+					if (record.getR0340_year_to_date() != null) {
+						cell4.setCellValue(record.getR0340_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -2025,6 +2053,19 @@ public class CBUAE_BRF1_3_ReportService {
 					cell4 = row.createCell(4);
 					if (record.getR0380_year_to_date() != null) {
 						cell4.setCellValue(record.getR0380_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
+					// row47
+					row = sheet.getRow(46);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0390_year_to_date() != null) {
+						cell4.setCellValue(record.getR0390_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -2057,19 +2098,6 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row50
-					row = sheet.getRow(49);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0420_year_to_date() != null) {
-						cell4.setCellValue(record.getR0420_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
 					// row51
 					row = sheet.getRow(50);
 
@@ -2096,6 +2124,19 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
+					// row53
+					row = sheet.getRow(52);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0450_year_to_date() != null) {
+						cell4.setCellValue(record.getR0450_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
 					// row54
 					row = sheet.getRow(53);
 
@@ -2109,13 +2150,13 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row56
-					row = sheet.getRow(55);
+					// row55
+					row = sheet.getRow(54);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0480_year_to_date() != null) {
-						cell4.setCellValue(record.getR0480_year_to_date().doubleValue());
+					if (record.getR0470_year_to_date() != null) {
+						cell4.setCellValue(record.getR0470_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -2200,26 +2241,13 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row63
-					row = sheet.getRow(62);
+					// row65
+					row = sheet.getRow(64);
 
 					// Column E
 					cell4 = row.createCell(4);
-					if (record.getR0550_year_to_date() != null) {
-						cell4.setCellValue(record.getR0550_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row64
-					row = sheet.getRow(63);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0560_year_to_date() != null) {
-						cell4.setCellValue(record.getR0560_year_to_date().doubleValue());
+					if (record.getR0570_year_to_date() != null) {
+						cell4.setCellValue(record.getR0570_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -2317,19 +2345,6 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row73
-					row = sheet.getRow(72);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0650_year_to_date() != null) {
-						cell4.setCellValue(record.getR0650_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
 					// row75
 					row = sheet.getRow(74);
 
@@ -2421,6 +2436,19 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
+					// row82
+					row = sheet.getRow(81);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0740_year_to_date() != null) {
+						cell4.setCellValue(record.getR0740_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
 					// row84
 					row = sheet.getRow(83);
 
@@ -2460,32 +2488,6 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row87
-					row = sheet.getRow(86);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0790_year_to_date() != null) {
-						cell4.setCellValue(record.getR0790_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row88
-					row = sheet.getRow(87);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0800_year_to_date() != null) {
-						cell4.setCellValue(record.getR0800_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
 					// row89
 					row = sheet.getRow(88);
 
@@ -2519,6 +2521,32 @@ public class CBUAE_BRF1_3_ReportService {
 					cell4 = row.createCell(4);
 					if (record.getR0830_year_to_date() != null) {
 						cell4.setCellValue(record.getR0830_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
+					// row92
+					row = sheet.getRow(91);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0840_year_to_date() != null) {
+						cell4.setCellValue(record.getR0840_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
+					// row93
+					row = sheet.getRow(92);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0850_year_to_date() != null) {
+						cell4.setCellValue(record.getR0850_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -2642,6 +2670,19 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
+					// row103
+					row = sheet.getRow(102);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0950_year_to_date() != null) {
+						cell4.setCellValue(record.getR0950_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
 					// row104
 					row = sheet.getRow(103);
 
@@ -2649,19 +2690,6 @@ public class CBUAE_BRF1_3_ReportService {
 					cell4 = row.createCell(4);
 					if (record.getR0960_year_to_date() != null) {
 						cell4.setCellValue(record.getR0960_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row105
-					row = sheet.getRow(104);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0970_year_to_date() != null) {
-						cell4.setCellValue(record.getR0970_year_to_date().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -2681,7 +2709,20 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row109
+					// row107
+					row = sheet.getRow(106);
+
+					// Column E
+					cell4 = row.createCell(4);
+					if (record.getR0990_year_to_date() != null) {
+						cell4.setCellValue(record.getR0990_year_to_date().doubleValue());
+						cell4.setCellStyle(numberStyle);
+					} else {
+						cell4.setCellValue("");
+						cell4.setCellStyle(textStyle);
+					}
+
+										// row109
 					row = sheet.getRow(108);
 
 					// Column E
@@ -2963,7 +3004,7 @@ public class CBUAE_BRF1_3_ReportService {
 			}
 
 			// Get data
-			Date parsedToDate = new SimpleDateFormat("dd/MM/yyyy").parse(todate);
+			Date parsedToDate = parseReportDate(todate);
 			List<CBUAE_BRF1_3_Detail_Entity> reportData = BRF1_3_DETAIL_Repo.getdatabydateList(parsedToDate);
 
 			if (reportData != null && !reportData.isEmpty()) {
@@ -3089,7 +3130,7 @@ public class CBUAE_BRF1_3_ReportService {
 			// FIX: The incoming 'todate' string is in "dd/MM/yyyy" format. Parse it once
 			// with the correct format
 			// and use the resulting Date object for the repository query.
-			Date parsedToDate = new SimpleDateFormat("dd/MM/yyyy").parse(todate);
+			Date parsedToDate = parseReportDate(todate);
 			List<CBUAE_BRF1_3__Archival_Detail_Entity> reportData = BRF1_3_archival_detail_repo
 					.getdatabydateList(parsedToDate, version);
 

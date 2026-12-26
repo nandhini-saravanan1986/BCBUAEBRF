@@ -13,6 +13,7 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -108,7 +109,7 @@ public class CBUAE_BRF1_2_ReportService {
 				e.printStackTrace();
 			}
 			mv.addObject("reportsummary", reportList1);
-			mv.addObject("reportsummary2", reportList2);
+			mv.addObject("reportsummary1", reportList2);
 		}
 
 		else {
@@ -126,7 +127,7 @@ public class CBUAE_BRF1_2_ReportService {
 				e.printStackTrace();
 			}
 			mv.addObject("reportsummary", reportList1);
-			mv.addObject("reportsummary2", reportList2);
+			mv.addObject("reportsummary1", reportList2);
 		}
 
 		mv.setViewName("BRF/BRF1_2");
@@ -163,8 +164,10 @@ public class CBUAE_BRF1_2_ReportService {
 				}
 		if (rowId != null && columnId != null) {
 			//T1Dt1 = BRF1_1_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId, dateformat.parse(todate));
-			String sql = "SELECT * FROM CBUAE_BRF1_2_DETAILTABLE WHERE report_date =  ? AND ROW_ID = ? AND COLUMN_ID= ? ";
-			T1Dt1 = jdbcTemplate.queryForList(sql, todate,rowId, columnId,version);
+			String sql = "SELECT * FROM CBUAE_BRF1_2_DETAILTABLE " +
+		             "WHERE report_date = ? AND ROW_ID = ? AND COLUMN_ID = ?";
+
+		T1Dt1 = jdbcTemplate.queryForList(sql, d1, rowId, columnId);
 		} else {
 			String sql = "SELECT * FROM CBUAE_BRF1_2_DETAILTABLE " + "WHERE REPORT_DATE = ? "
 					+ "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
@@ -8719,138 +8722,86 @@ public class CBUAE_BRF1_2_ReportService {
         }
     }
 	 
-    public ModelAndView getViewOrEditPage(String acctNo, String formMode, String reportDate) {
-		ModelAndView mv = new ModelAndView("BRF/BRF1_2");
-		try {
-			if (acctNo != null) {
-				// CBUAE_BRF1_1_Detail_Entity brf1Entity =
-				// BRF1_1_DETAIL_Repo.findByAcctNumber(acctNo);
-				System.out.println("Report Date : " + reportDate);
-				SimpleDateFormat inputFormat = new SimpleDateFormat("dd-MM-yyyy");
-				Date date = inputFormat.parse(reportDate);
-				String finalDateString = dateformat.format(date);
+    
+public ModelAndView getViewOrEditPage(String acctNo, String formMode, String reportDate) {
+    ModelAndView mv = new ModelAndView("BRF/BRF1_2");
+    Map<String, Object> formData = new HashMap<>();
+    try {
+        if (acctNo != null && reportDate != null && !reportDate.trim().isEmpty()) {
+            Date date = new SimpleDateFormat("dd-MM-yyyy").parse(reportDate);
+            String sql = "SELECT * FROM CBUAE_BRF1_2_DETAILTABLE WHERE REPORT_DATE = ? AND ACCT_NUMBER = ?";
+            List<Map<String, Object>> rows =
+                    jdbcTemplate.queryForList(sql, new java.sql.Date(date.getTime()), acctNo);
+            if (!rows.isEmpty()) {
+                Map<String, Object> r = rows.get(0);
+                formData.put("custId", r.get("CUST_ID"));
+                formData.put("acctNumber", r.get("ACCT_NUMBER"));
+                formData.put("acctName", r.get("ACCT_NAME"));
+                formData.put("acctBalanceInAed", r.get("ACCT_BALANCE_IN_AED"));
+                formData.put("rowId", r.get("ROW_ID"));
+                formData.put("columnId", r.get("COLUMN_ID"));
+                formData.put("reportDate", r.get("REPORT_DATE"));
+                mv.addObject("asondate", new SimpleDateFormat("dd/MM/yyyy").format(date));
+            }
+        } else {
+            logger.error("acctNo / reportDate missing: {} / {}", acctNo, reportDate);
+        }
+    } catch (Exception e) {
+        logger.error("Error fetching BRF1_2 detail record", e);
+    }
+    mv.addObject("BRF1_2", formData);
+    mv.addObject("reportid", "BRF1_2");   // update URL ku venum
+    mv.addObject("displaymode", "edit");
+    mv.addObject("formmode", formMode != null ? formMode : "edit");
+    return mv;
+}
 
-				// CBUAE_BRF1_1_Detail_Entity existing =
-				// BRF1_1_DETAIL_Repo.findByAcctNumber(acctNo);
-				Map<String, Object> existing;
-				String sql = "SELECT *  FROM CBUAE_BRF1_2_DETAILTABLE  WHERE report_date = ? AND ACCT_NUMBER = ? ";
-				existing = jdbcTemplate.queryForMap(sql, finalDateString, acctNo);
-				if (existing != null && getVal(existing, "REPORT_DATE", Date.class) != null) {
-					String formattedDate = new SimpleDateFormat("dd/MM/yyyy")
-							.format(getVal(existing, "REPORT_DATE", Date.class));
-					mv.addObject("asondate", formattedDate);
-				}
-				mv.addObject("BRF1", existing);
-			}
-		} catch (Exception e) {
-			logger.error("Error updating detail record", e);
-			e.printStackTrace();
-		}
-		mv.addObject("displaymode", "edit");
-		mv.addObject("formmode", formMode != null ? formMode : "edit");
-		return mv;
-
-	}
 
     @Autowired
 	private JdbcTemplate jdbcTemplate;
     
 
-    @Transactional
-	public ResponseEntity<?> updateDetailEdit(HttpServletRequest request) {
-		try {
-			String acctNo = request.getParameter("acctNumber");
-			String balanceStr = request.getParameter("acctBalanceInAed");
-			String acctName = request.getParameter("acctName");
-			String reportDateStr = request.getParameter("reportDate");
 
-			logger.info("Received update for ACCT_NO: {} and Report Date {}", acctNo,reportDateStr);
-			SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd");
-			Date date = inputFormat.parse(reportDateStr);
-	        String finalDateString = dateformat.format(date);
-	        
-			//CBUAE_BRF1_1_Detail_Entity existing = BRF1_2_DETAIL_Repo.findByAcctNumber(acctNo);
-			Map<String, Object> existing;
-			String sql = "SELECT *  FROM CBUAE_BRF1_2_DETAILTABLE  WHERE report_date = ? AND ACCT_NUMBER = ? ";
-			existing = jdbcTemplate.queryForMap(sql, finalDateString,acctNo);
-			
-			if (existing == null) {
-				logger.warn("No record found for ACCT_NO: {}", acctNo);
-				return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Record not found for update.");
-			}
+	@Transactional
+public ResponseEntity<?> updateDetailEdit(HttpServletRequest request) {
+    try {
+        String acctNo = request.getParameter("acctNumber");
+        String balanceStr = request.getParameter("acctBalanceInAed");
+        Date date = new SimpleDateFormat("yyyy-MM-dd").parse(request.getParameter("reportDate"));
+        java.sql.Date sqlDate = new java.sql.Date(date.getTime());
 
-			boolean isChanged = false;
-/*
-			if (acctName != null && !acctName.isEmpty()) {
-				if (existing.getAcctName() == null || !existing.getAcctName().equals(acctName)) {
-					existing.setAcctName(acctName);
-					isChanged = true;
-					logger.info("Account name updated to {}", acctName);
-				}
-			}
-			if (balanceStr != null && !balanceStr.isEmpty()) {
-				BigDecimal newBalance = new BigDecimal(balanceStr);
-				if (existing.getAcctBalanceInAed() == null
-						|| existing.getAcctBalanceInAed().compareTo(newBalance) != 0) {
-					existing.setAcctBalanceInAed(newBalance);
-					isChanged = true;
-					logger.info("Provision updated to {}", newBalance);
-				}
-			}
-*/
-			BigDecimal updateBalance = null;
-			int rowsAffected = 0;
-			if (balanceStr != null && !balanceStr.isEmpty()) {
-				BigDecimal newBalance = new BigDecimal(balanceStr);
-				if (getVal(existing, "AcctBalanceInAed", BigDecimal.class) == null
-						||getVal(existing, "AcctBalanceInAed", BigDecimal.class).compareTo(newBalance.setScale(3, RoundingMode.HALF_UP)) != 0) {
-					updateBalance = newBalance;
-					isChanged = true;
-					logger.info("Provision updated to {}", newBalance);
-				}
-			}
-			if (isChanged) {
-				sql = "UPDATE CBUAE_BRF1_2_DETAILTABLE SET ACCT_BALANCE_IN_AED = ? WHERE REPORT_DATE = ? AND ACCT_NUMBER = ? ";
-                rowsAffected = jdbcTemplate.update(sql,updateBalance, finalDateString,acctNo);
-                System.out.println("Detail Table rows update : "+rowsAffected);
-                sql = "UPDATE CBUAE_BRF1_2_SUMMARYTABLE SET ENTITY_FLG = 'N' WHERE REPORT_DATE = ?";
-                rowsAffected = jdbcTemplate.update(sql, finalDateString);
-                System.out.println("Summary Table rows update : "+rowsAffected);
-                
-				//BRF1_1_DETAIL_Repo.save(existing);
-				logger.info("Record updated successfully for account {}", acctNo);
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT * FROM CBUAE_BRF1_2_DETAILTABLE WHERE REPORT_DATE = ? AND ACCT_NUMBER = ?",
+                sqlDate, acctNo);
+        if (rows.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Record not found for update.");
+        }
+        if (balanceStr == null || balanceStr.isEmpty()) {
+            return ResponseEntity.ok("No changes were made.");
+        }
+        BigDecimal newBalance = new BigDecimal(balanceStr).setScale(3, RoundingMode.HALF_UP);
+        BigDecimal oldBalance = getVal(rows.get(0), "ACCT_BALANCE_IN_AED", BigDecimal.class);
+        if (oldBalance != null && oldBalance.compareTo(newBalance) == 0) {
+            return ResponseEntity.ok("No changes were made.");
+        }
 
-				// Format date for procedure
-				String formattedDate = new SimpleDateFormat("dd-MM-yyyy")
-						.format(new SimpleDateFormat("yyyy-MM-dd").parse(reportDateStr));
+        jdbcTemplate.update(
+                "UPDATE CBUAE_BRF1_2_DETAILTABLE SET ACCT_BALANCE_IN_AED = ? WHERE REPORT_DATE = ? AND ACCT_NUMBER = ?",
+                newBalance, sqlDate, acctNo);
+        jdbcTemplate.update("UPDATE CBUAE_BRF1_2_SUMMARYTABLE1 SET ENTITY_FLG = 'N' WHERE REPORT_DATE = ?", sqlDate);
+        jdbcTemplate.update("UPDATE CBUAE_BRF1_2_SUMMARYTABLE2 SET ENTITY_FLG = 'N' WHERE REPORT_DATE = ?", sqlDate);
+        jdbcTemplate.update("BEGIN CBUAE_BRF1_2_SUMMARY_PROCEDURE(?); END;",
+                new SimpleDateFormat("dd-MM-yyyy").format(date));
 
-				// Run summary procedure after commit
-				TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
-					@Override
-					public void afterCommit() {
-						try {
-							logger.info("Transaction committed — calling CBUAE_BRF1_1_SUMMARY_PROCEDURE({})",
-									formattedDate);
-							jdbcTemplate.update("BEGIN CBUAE_BRF1_2_SUMMARY_PROCEDURE(?); END;", formattedDate);
-							logger.info("Procedure executed successfully after commit.");
-						} catch (Exception e) {
-							logger.error("Error executing procedure after commit", e);
-						}
-					}
-				});
-
-				return ResponseEntity.ok("Record updated successfully!");
-			} else {
-				logger.info("No changes detected for ACCT_NO: {}", acctNo);
-				return ResponseEntity.ok("No changes were made.");
-			}
-
-		} catch (Exception e) {
-			logger.error("Error updating M_PLL record", e);
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-					.body("Error updating record: " + e.getMessage());
-		}
-	}
+        return ResponseEntity.ok("Record updated successfully!");
+    } catch (Exception e) {
+        logger.error("Error updating BRF1_2 record", e);
+        org.springframework.transaction.interceptor.TransactionAspectSupport
+                .currentTransactionStatus().setRollbackOnly();
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Error updating record: " + e.getMessage());
+    }
+}
 
 
 }

@@ -211,9 +211,9 @@ public class CBUAE_BRF1_1_ReportService {
 
 				if (rowId != null && columnId != null) {
 					//T1Dt1 = BRF1_1_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId, dateformat.parse(todate));
-					String sql = "SELECT * FROM CBUAE_BRF1_1_DETAILTABLE WHERE report_date =  ? AND ROW_ID = ? AND COLUMN_ID= ? ";
-					T1Dt1 = jdbcTemplate.queryForList(sql, todate,rowId, columnId,version);
-				} else {
+					String sql = "SELECT * FROM CBUAE_BRF1_1_DETAILTABLE WHERE REPORT_DATE = ? AND ROW_ID = ? AND COLUMN_ID = ?";
+					T1Dt1 = jdbcTemplate.queryForList(sql, d1, rowId, columnId);
+					} else {
 					//T1Dt1 = BRF1_1_DETAIL_Repo.getdatabydateList(dateformat.parse(todate),currentPage,pageSize);
 					//totalPages = BRF1_1_DETAIL_Repo.getdatacount(dateformat.parse(todate));
 					String sql = "SELECT * FROM CBUAE_BRF1_1_DETAILTABLE " + "WHERE REPORT_DATE = ? "
@@ -1268,6 +1268,54 @@ public class CBUAE_BRF1_1_ReportService {
 						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
+					
+					// row41
+
+					row = sheet.getRow(40);
+
+					// Column 5
+					cell5 = row.createCell(5);
+
+					if (getVal(record, "R0300_AMOUNT_AED_RESIDENT", Number.class) != null) {
+					    cell5.setCellValue(getVal(record, "R0300_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+					    cell5.setCellStyle(numberStyle);
+					} else {
+					    cell5.setCellValue("");
+					    cell5.setCellStyle(textStyle);
+					}
+
+					// Column 7
+					cell7 = row.createCell(7);
+
+					if (getVal(record, "R0300_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+					    cell7.setCellValue(getVal(record, "R0300_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+					    cell7.setCellStyle(numberStyle);
+					} else {
+					    cell7.setCellValue("");
+					    cell7.setCellStyle(textStyle);
+					}
+
+					// Column 9
+					cell9 = row.createCell(9);
+
+					if (getVal(record, "R0300_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+					    cell9.setCellValue(getVal(record, "R0300_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+					    cell9.setCellStyle(numberStyle);
+					} else {
+					    cell9.setCellValue("");
+					    cell9.setCellStyle(textStyle);
+					}
+
+					// Column 11
+					cell11 = row.createCell(11);
+
+					if (getVal(record, "R0300_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+					    cell11.setCellValue(getVal(record, "R0300_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+					    cell11.setCellStyle(numberStyle);
+					} else {
+					    cell11.setCellValue("");
+					    cell11.setCellStyle(textStyle);
+					}
 
 					// row42
 					row = sheet.getRow(41);
@@ -1395,6 +1443,54 @@ public class CBUAE_BRF1_1_ReportService {
 						cell11.setCellStyle(textStyle);
 					}
 
+					// row45
+
+					row = sheet.getRow(44);
+
+					// Column 5
+					cell5 = row.createCell(5);
+
+					if (getVal(record, "R0340_AMOUNT_AED_RESIDENT", Number.class) != null) {
+					    cell5.setCellValue(getVal(record, "R0340_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+					    cell5.setCellStyle(numberStyle);
+					} else {
+					    cell5.setCellValue("");
+					    cell5.setCellStyle(textStyle);
+					}
+
+					// Column 7
+					cell7 = row.createCell(7);
+
+					if (getVal(record, "R0340_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+					    cell7.setCellValue(getVal(record, "R0340_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+					    cell7.setCellStyle(numberStyle);
+					} else {
+					    cell7.setCellValue("");
+					    cell7.setCellStyle(textStyle);
+					}
+
+					// Column 9
+					cell9 = row.createCell(9);
+
+					if (getVal(record, "R0340_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+					    cell9.setCellValue(getVal(record, "R0340_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+					    cell9.setCellStyle(numberStyle);
+					} else {
+					    cell9.setCellValue("");
+					    cell9.setCellStyle(textStyle);
+					}
+
+					// Column 11
+					cell11 = row.createCell(11);
+
+					if (getVal(record, "R0340_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+					    cell11.setCellValue(getVal(record, "R0340_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+					    cell11.setCellStyle(numberStyle);
+					} else {
+					    cell11.setCellValue("");
+					    cell11.setCellStyle(textStyle);
+					}
+					
 					// row46
 					row = sheet.getRow(45);
 					// Column 5: Date
@@ -1477,6 +1573,54 @@ public class CBUAE_BRF1_1_ReportService {
 					} else {
 						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
+					}
+					
+					// row49
+
+					row = sheet.getRow(48);
+
+					// Column 5
+					cell5 = row.createCell(5);
+
+					if (getVal(record, "R0380_AMOUNT_AED_RESIDENT", Number.class) != null) {
+					    cell5.setCellValue(getVal(record, "R0380_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+					    cell5.setCellStyle(numberStyle);
+					} else {
+					    cell5.setCellValue("");
+					    cell5.setCellStyle(textStyle);
+					}
+
+					// Column 7
+					cell7 = row.createCell(7);
+
+					if (getVal(record, "R0380_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+					    cell7.setCellValue(getVal(record, "R0380_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+					    cell7.setCellStyle(numberStyle);
+					} else {
+					    cell7.setCellValue("");
+					    cell7.setCellStyle(textStyle);
+					}
+
+					// Column 9
+					cell9 = row.createCell(9);
+
+					if (getVal(record, "R0380_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+					    cell9.setCellValue(getVal(record, "R0380_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+					    cell9.setCellStyle(numberStyle);
+					} else {
+					    cell9.setCellValue("");
+					    cell9.setCellStyle(textStyle);
+					}
+
+					// Column 11
+					cell11 = row.createCell(11);
+
+					if (getVal(record, "R0380_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+					    cell11.setCellValue(getVal(record, "R0380_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+					    cell11.setCellStyle(numberStyle);
+					} else {
+					    cell11.setCellValue("");
+					    cell11.setCellStyle(textStyle);
 					}
 
 					// row50
@@ -2640,89 +2784,235 @@ public class CBUAE_BRF1_1_ReportService {
 						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
+					// row68
 
-					// row69
-					row = sheet.getRow(68);
+					row = sheet.getRow(67);
 
 					// Column 4
+
 					cell4 = row.createCell(4);
-					if (getVal(record, "R0580_NO_ACCT_AED_RESIDENT", Number.class) != null) {
-						cell4.setCellValue(getVal(record, "R0580_NO_ACCT_AED_RESIDENT", Number.class).doubleValue());
-						cell4.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0570_NO_ACCT_AED_RESIDENT", Number.class) != null) {
+
+					    cell4.setCellValue(getVal(record, "R0570_NO_ACCT_AED_RESIDENT", Number.class).doubleValue());
+
+					    cell4.setCellStyle(numberStyle);
+
 					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
+
+					    cell4.setCellValue("");
+
+					    cell4.setCellStyle(textStyle);
+
 					}
 
 					// Column 5
+
 					cell5 = row.createCell(5);
-					if (getVal(record, "R0580_AMOUNT_AED_RESIDENT", Number.class) != null) {
-						cell5.setCellValue(getVal(record, "R0580_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
-						cell5.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0570_AMOUNT_AED_RESIDENT", Number.class) != null) {
+
+					    cell5.setCellValue(getVal(record, "R0570_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+
+					    cell5.setCellStyle(numberStyle);
+
 					} else {
-						cell5.setCellValue("");
-						cell5.setCellStyle(textStyle);
+
+					    cell5.setCellValue("");
+
+					    cell5.setCellStyle(textStyle);
+
 					}
 
 					// Column 6
+
 					cell6 = row.createCell(6);
-					if (getVal(record, "R0580_NO_ACCT_FCY_RESIDENT", Number.class) != null) {
-						cell6.setCellValue(getVal(record, "R0580_NO_ACCT_FCY_RESIDENT", Number.class).doubleValue());
-						cell6.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0570_NO_ACCT_FCY_RESIDENT", Number.class) != null) {
+
+					    cell6.setCellValue(getVal(record, "R0570_NO_ACCT_FCY_RESIDENT", Number.class).doubleValue());
+
+					    cell6.setCellStyle(numberStyle);
+
 					} else {
-						cell6.setCellValue("");
-						cell6.setCellStyle(textStyle);
+
+					    cell6.setCellValue("");
+
+					    cell6.setCellStyle(textStyle);
+
 					}
 
 					// Column 7
+
 					cell7 = row.createCell(7);
-					if (getVal(record, "R0580_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-						cell7.setCellValue(getVal(record, "R0580_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
-						cell7.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0570_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+
+					    cell7.setCellValue(getVal(record, "R0570_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+
+					    cell7.setCellStyle(numberStyle);
+
 					} else {
-						cell7.setCellValue("");
-						cell7.setCellStyle(textStyle);
+
+					    cell7.setCellValue("");
+
+					    cell7.setCellStyle(textStyle);
+
 					}
 
 					// Column 8
+
 					cell8 = row.createCell(8);
-					if (getVal(record, "R0580_NO_ACCT_AED_NON_RESIDENT", Number.class) != null) {
-						cell8.setCellValue(getVal(record, "R0580_NO_ACCT_AED_NON_RESIDENT", Number.class).doubleValue());
-						cell8.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0570_NO_ACCT_AED_NON_RESIDENT", Number.class) != null) {
+
+					    cell8.setCellValue(getVal(record, "R0570_NO_ACCT_AED_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell8.setCellStyle(numberStyle);
+
 					} else {
-						cell8.setCellValue("");
-						cell8.setCellStyle(textStyle);
+
+					    cell8.setCellValue("");
+
+					    cell8.setCellStyle(textStyle);
+
 					}
 
 					// Column 9
+
 					cell9 = row.createCell(9);
-					if (getVal(record, "R0580_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
-						cell9.setCellValue(getVal(record, "R0580_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
-						cell9.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0570_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+
+					    cell9.setCellValue(getVal(record, "R0570_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell9.setCellStyle(numberStyle);
+
 					} else {
-						cell9.setCellValue("");
-						cell9.setCellStyle(textStyle);
+
+					    cell9.setCellValue("");
+
+					    cell9.setCellStyle(textStyle);
+
 					}
 
 					// Column 10
+
 					cell10 = row.createCell(10);
-					if (getVal(record, "R0580_NO_ACCT_FCY_NON_RESIDENT", Number.class) != null) {
-						cell10.setCellValue(getVal(record, "R0580_NO_ACCT_FCY_NON_RESIDENT", Number.class).doubleValue());
-						cell10.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0570_NO_ACCT_FCY_NON_RESIDENT", Number.class) != null) {
+
+					    cell10.setCellValue(getVal(record, "R0570_NO_ACCT_FCY_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell10.setCellStyle(numberStyle);
+
 					} else {
-						cell10.setCellValue("");
-						cell10.setCellStyle(textStyle);
+
+					    cell10.setCellValue("");
+
+					    cell10.setCellStyle(textStyle);
+
 					}
 
 					// Column 11
+
 					cell11 = row.createCell(11);
-					if (getVal(record, "R0580_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
-						cell11.setCellValue(getVal(record, "R0580_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
-						cell11.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0570_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+
+					    cell11.setCellValue(getVal(record, "R0570_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell11.setCellStyle(numberStyle);
+
 					} else {
-						cell11.setCellValue("");
-						cell11.setCellStyle(textStyle);
+
+					    cell11.setCellValue("");
+
+					    cell11.setCellStyle(textStyle);
+
 					}
+//					// row69
+//					row = sheet.getRow(68);
+//
+//					// Column 4
+//					cell4 = row.createCell(4);
+//					if (getVal(record, "R0580_NO_ACCT_AED_RESIDENT", Number.class) != null) {
+//						cell4.setCellValue(getVal(record, "R0580_NO_ACCT_AED_RESIDENT", Number.class).doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// Column 5
+//					cell5 = row.createCell(5);
+//					if (getVal(record, "R0580_AMOUNT_AED_RESIDENT", Number.class) != null) {
+//						cell5.setCellValue(getVal(record, "R0580_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+//						cell5.setCellStyle(numberStyle);
+//					} else {
+//						cell5.setCellValue("");
+//						cell5.setCellStyle(textStyle);
+//					}
+//
+//					// Column 6
+//					cell6 = row.createCell(6);
+//					if (getVal(record, "R0580_NO_ACCT_FCY_RESIDENT", Number.class) != null) {
+//						cell6.setCellValue(getVal(record, "R0580_NO_ACCT_FCY_RESIDENT", Number.class).doubleValue());
+//						cell6.setCellStyle(numberStyle);
+//					} else {
+//						cell6.setCellValue("");
+//						cell6.setCellStyle(textStyle);
+//					}
+//
+//					// Column 7
+//					cell7 = row.createCell(7);
+//					if (getVal(record, "R0580_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+//						cell7.setCellValue(getVal(record, "R0580_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+//						cell7.setCellStyle(numberStyle);
+//					} else {
+//						cell7.setCellValue("");
+//						cell7.setCellStyle(textStyle);
+//					}
+//
+//					// Column 8
+//					cell8 = row.createCell(8);
+//					if (getVal(record, "R0580_NO_ACCT_AED_NON_RESIDENT", Number.class) != null) {
+//						cell8.setCellValue(getVal(record, "R0580_NO_ACCT_AED_NON_RESIDENT", Number.class).doubleValue());
+//						cell8.setCellStyle(numberStyle);
+//					} else {
+//						cell8.setCellValue("");
+//						cell8.setCellStyle(textStyle);
+//					}
+//
+//					// Column 9
+//					cell9 = row.createCell(9);
+//					if (getVal(record, "R0580_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+//						cell9.setCellValue(getVal(record, "R0580_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+//						cell9.setCellStyle(numberStyle);
+//					} else {
+//						cell9.setCellValue("");
+//						cell9.setCellStyle(textStyle);
+//					}
+//
+//					// Column 10
+//					cell10 = row.createCell(10);
+//					if (getVal(record, "R0580_NO_ACCT_FCY_NON_RESIDENT", Number.class) != null) {
+//						cell10.setCellValue(getVal(record, "R0580_NO_ACCT_FCY_NON_RESIDENT", Number.class).doubleValue());
+//						cell10.setCellStyle(numberStyle);
+//					} else {
+//						cell10.setCellValue("");
+//						cell10.setCellStyle(textStyle);
+//					}
+//
+//					// Column 11
+//					cell11 = row.createCell(11);
+//					if (getVal(record, "R0580_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+//						cell11.setCellValue(getVal(record, "R0580_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+//						cell11.setCellStyle(numberStyle);
+//					} else {
+//						cell11.setCellValue("");
+//						cell11.setCellStyle(textStyle);
+//					}
 
 					// row70
 					row = sheet.getRow(69);
@@ -2972,7 +3262,153 @@ public class CBUAE_BRF1_1_ReportService {
 						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
+					// row74
 
+					row = sheet.getRow(73);
+
+					// Column 4
+
+					cell4 = row.createCell(4);
+
+					if (getVal(record, "R0630_NO_ACCT_AED_RESIDENT", Number.class) != null) {
+
+					    cell4.setCellValue(getVal(record, "R0630_NO_ACCT_AED_RESIDENT", Number.class).doubleValue());
+
+					    cell4.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell4.setCellValue("");
+
+					    cell4.setCellStyle(textStyle);
+
+					}
+
+					// Column 5
+
+					cell5 = row.createCell(5);
+
+					if (getVal(record, "R0630_AMOUNT_AED_RESIDENT", Number.class) != null) {
+
+					    cell5.setCellValue(getVal(record, "R0630_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+
+					    cell5.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell5.setCellValue("");
+
+					    cell5.setCellStyle(textStyle);
+
+					}
+
+					// Column 6
+
+					cell6 = row.createCell(6);
+
+					if (getVal(record, "R0630_NO_ACCT_FCY_RESIDENT", Number.class) != null) {
+
+					    cell6.setCellValue(getVal(record, "R0630_NO_ACCT_FCY_RESIDENT", Number.class).doubleValue());
+
+					    cell6.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell6.setCellValue("");
+
+					    cell6.setCellStyle(textStyle);
+
+					}
+
+					// Column 7
+
+					cell7 = row.createCell(7);
+
+					if (getVal(record, "R0630_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+
+					    cell7.setCellValue(getVal(record, "R0630_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+
+					    cell7.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell7.setCellValue("");
+
+					    cell7.setCellStyle(textStyle);
+
+					}
+
+					// Column 8
+
+					cell8 = row.createCell(8);
+
+					if (getVal(record, "R0630_NO_ACCT_AED_NON_RESIDENT", Number.class) != null) {
+
+					    cell8.setCellValue(getVal(record, "R0630_NO_ACCT_AED_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell8.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell8.setCellValue("");
+
+					    cell8.setCellStyle(textStyle);
+
+					}
+
+					// Column 9
+
+					cell9 = row.createCell(9);
+
+					if (getVal(record, "R0630_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+
+					    cell9.setCellValue(getVal(record, "R0630_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell9.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell9.setCellValue("");
+
+					    cell9.setCellStyle(textStyle);
+
+					}
+
+					// Column 10
+
+					cell10 = row.createCell(10);
+
+					if (getVal(record, "R0630_NO_ACCT_FCY_NON_RESIDENT", Number.class) != null) {
+
+					    cell10.setCellValue(getVal(record, "R0630_NO_ACCT_FCY_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell10.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell10.setCellValue("");
+
+					    cell10.setCellStyle(textStyle);
+
+					}
+
+					// Column 11
+
+					cell11 = row.createCell(11);
+
+					if (getVal(record, "R0630_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+
+					    cell11.setCellValue(getVal(record, "R0630_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell11.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell11.setCellValue("");
+
+					    cell11.setCellStyle(textStyle);
+
+					}
 					// row73
 					row = sheet.getRow(72);
 
@@ -3055,49 +3491,49 @@ public class CBUAE_BRF1_1_ReportService {
 						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
-
-					// row75
-					row = sheet.getRow(74);
-
-					// Column 5
-					cell5 = row.createCell(5);
-					if (getVal(record, "R0640_AMOUNT_AED_RESIDENT", Number.class) != null) {
-						cell5.setCellValue(getVal(record, "R0640_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
-						cell5.setCellStyle(numberStyle);
-					} else {
-						cell5.setCellValue("");
-						cell5.setCellStyle(textStyle);
-					}
-
-					// Column 7
-					cell7 = row.createCell(7);
-					if (getVal(record, "R0640_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-						cell7.setCellValue(getVal(record, "R0640_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
-						cell7.setCellStyle(numberStyle);
-					} else {
-						cell7.setCellValue("");
-						cell7.setCellStyle(textStyle);
-					}
-
-					// Column 9
-					cell9 = row.createCell(9);
-					if (getVal(record, "R0640_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
-						cell9.setCellValue(getVal(record, "R0640_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
-						cell9.setCellStyle(numberStyle);
-					} else {
-						cell9.setCellValue("");
-						cell9.setCellStyle(textStyle);
-					}
-
-					// Column 11
-					cell11 = row.createCell(11);
-					if (getVal(record, "R0640_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
-						cell11.setCellValue(getVal(record, "R0640_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
-						cell11.setCellStyle(numberStyle);
-					} else {
-						cell11.setCellValue("");
-						cell11.setCellStyle(textStyle);
-					}
+//
+//					// row75
+//					row = sheet.getRow(74);
+//
+//					// Column 5
+//					cell5 = row.createCell(5);
+//					if (getVal(record, "R0640_AMOUNT_AED_RESIDENT", Number.class) != null) {
+//						cell5.setCellValue(getVal(record, "R0640_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+//						cell5.setCellStyle(numberStyle);
+//					} else {
+//						cell5.setCellValue("");
+//						cell5.setCellStyle(textStyle);
+//					}
+//
+//					// Column 7
+//					cell7 = row.createCell(7);
+//					if (getVal(record, "R0640_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+//						cell7.setCellValue(getVal(record, "R0640_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+//						cell7.setCellStyle(numberStyle);
+//					} else {
+//						cell7.setCellValue("");
+//						cell7.setCellStyle(textStyle);
+//					}
+//
+//					// Column 9
+//					cell9 = row.createCell(9);
+//					if (getVal(record, "R0640_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+//						cell9.setCellValue(getVal(record, "R0640_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+//						cell9.setCellStyle(numberStyle);
+//					} else {
+//						cell9.setCellValue("");
+//						cell9.setCellStyle(textStyle);
+//					}
+//
+//					// Column 11
+//					cell11 = row.createCell(11);
+//					if (getVal(record, "R0640_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+//						cell11.setCellValue(getVal(record, "R0640_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+//						cell11.setCellStyle(numberStyle);
+//					} else {
+//						cell11.setCellValue("");
+//						cell11.setCellStyle(textStyle);
+//					}
 
 					// row76
 					row = sheet.getRow(75);
@@ -3313,49 +3749,125 @@ public class CBUAE_BRF1_1_ReportService {
 						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
+					
+					// row81
 
-					// row82
-					row = sheet.getRow(81);
+					row = sheet.getRow(80);
 
 					// Column 5
+
 					cell5 = row.createCell(5);
-					if (getVal(record, "R0710_AMOUNT_AED_RESIDENT", Number.class) != null) {
-						cell5.setCellValue(getVal(record, "R0710_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
-						cell5.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0700_AMOUNT_AED_RESIDENT", Number.class) != null) {
+
+					    cell5.setCellValue(getVal(record, "R0700_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+
+					    cell5.setCellStyle(numberStyle);
+
 					} else {
-						cell5.setCellValue("");
-						cell5.setCellStyle(textStyle);
+
+					    cell5.setCellValue("");
+
+					    cell5.setCellStyle(textStyle);
+
 					}
 
 					// Column 7
+
 					cell7 = row.createCell(7);
-					if (getVal(record, "R0710_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-						cell7.setCellValue(getVal(record, "R0710_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
-						cell7.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0700_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+
+					    cell7.setCellValue(getVal(record, "R0700_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+
+					    cell7.setCellStyle(numberStyle);
+
 					} else {
-						cell7.setCellValue("");
-						cell7.setCellStyle(textStyle);
+
+					    cell7.setCellValue("");
+
+					    cell7.setCellStyle(textStyle);
+
 					}
 
 					// Column 9
+
 					cell9 = row.createCell(9);
-					if (getVal(record, "R0710_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
-						cell9.setCellValue(getVal(record, "R0710_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
-						cell9.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0700_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+
+					    cell9.setCellValue(getVal(record, "R0700_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell9.setCellStyle(numberStyle);
+
 					} else {
-						cell9.setCellValue("");
-						cell9.setCellStyle(textStyle);
+
+					    cell9.setCellValue("");
+
+					    cell9.setCellStyle(textStyle);
+
 					}
 
 					// Column 11
+
 					cell11 = row.createCell(11);
-					if (getVal(record, "R0710_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
-						cell11.setCellValue(getVal(record, "R0710_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
-						cell11.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0700_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+
+					    cell11.setCellValue(getVal(record, "R0700_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell11.setCellStyle(numberStyle);
+
 					} else {
-						cell11.setCellValue("");
-						cell11.setCellStyle(textStyle);
+
+					    cell11.setCellValue("");
+
+					    cell11.setCellStyle(textStyle);
+
 					}
+
+//					// row82
+//					row = sheet.getRow(81);
+//
+//					// Column 5
+//					cell5 = row.createCell(5);
+//					if (getVal(record, "R0710_AMOUNT_AED_RESIDENT", Number.class) != null) {
+//						cell5.setCellValue(getVal(record, "R0710_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+//						cell5.setCellStyle(numberStyle);
+//					} else {
+//						cell5.setCellValue("");
+//						cell5.setCellStyle(textStyle);
+//					}
+//
+//					// Column 7
+//					cell7 = row.createCell(7);
+//					if (getVal(record, "R0710_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+//						cell7.setCellValue(getVal(record, "R0710_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+//						cell7.setCellStyle(numberStyle);
+//					} else {
+//						cell7.setCellValue("");
+//						cell7.setCellStyle(textStyle);
+//					}
+//
+//					// Column 9
+//					cell9 = row.createCell(9);
+//					if (getVal(record, "R0710_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+//						cell9.setCellValue(getVal(record, "R0710_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+//						cell9.setCellStyle(numberStyle);
+//					} else {
+//						cell9.setCellValue("");
+//						cell9.setCellStyle(textStyle);
+//					}
+//
+//					// Column 11
+//					cell11 = row.createCell(11);
+//					if (getVal(record, "R0710_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+//						cell11.setCellValue(getVal(record, "R0710_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+//						cell11.setCellStyle(numberStyle);
+//					} else {
+//						cell11.setCellValue("");
+//						cell11.setCellStyle(textStyle);
+//					}
 
 					// row83
 					row = sheet.getRow(82);
@@ -3657,49 +4169,126 @@ public class CBUAE_BRF1_1_ReportService {
 						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
+					
+					
+					// row90
 
-					// row91
-					row = sheet.getRow(90);
+					row = sheet.getRow(89);
 
 					// Column 5
+
 					cell5 = row.createCell(5);
-					if (getVal(record, "R0800_AMOUNT_AED_RESIDENT", Number.class) != null) {
-						cell5.setCellValue(getVal(record, "R0800_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
-						cell5.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0790_AMOUNT_AED_RESIDENT", Number.class) != null) {
+
+					    cell5.setCellValue(getVal(record, "R0790_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+
+					    cell5.setCellStyle(numberStyle);
+
 					} else {
-						cell5.setCellValue("");
-						cell5.setCellStyle(textStyle);
+
+					    cell5.setCellValue("");
+
+					    cell5.setCellStyle(textStyle);
+
 					}
 
 					// Column 7
+
 					cell7 = row.createCell(7);
-					if (getVal(record, "R0800_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-						cell7.setCellValue(getVal(record, "R0800_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
-						cell7.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0790_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+
+					    cell7.setCellValue(getVal(record, "R0790_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+
+					    cell7.setCellStyle(numberStyle);
+
 					} else {
-						cell7.setCellValue("");
-						cell7.setCellStyle(textStyle);
+
+					    cell7.setCellValue("");
+
+					    cell7.setCellStyle(textStyle);
+
 					}
 
 					// Column 9
+
 					cell9 = row.createCell(9);
-					if (getVal(record, "R0800_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
-						cell9.setCellValue(getVal(record, "R0800_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
-						cell9.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0790_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+
+					    cell9.setCellValue(getVal(record, "R0790_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell9.setCellStyle(numberStyle);
+
 					} else {
-						cell9.setCellValue("");
-						cell9.setCellStyle(textStyle);
+
+					    cell9.setCellValue("");
+
+					    cell9.setCellStyle(textStyle);
+
 					}
 
 					// Column 11
+
 					cell11 = row.createCell(11);
-					if (getVal(record, "R0800_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
-						cell11.setCellValue(getVal(record, "R0800_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
-						cell11.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0790_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+
+					    cell11.setCellValue(getVal(record, "R0790_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell11.setCellStyle(numberStyle);
+
 					} else {
-						cell11.setCellValue("");
-						cell11.setCellStyle(textStyle);
+
+					    cell11.setCellValue("");
+
+					    cell11.setCellStyle(textStyle);
+
 					}
+
+					// row91
+//					row = sheet.getRow(90);
+//
+//					// Column 5
+//					cell5 = row.createCell(5);
+//					if (getVal(record, "R0800_AMOUNT_AED_RESIDENT", Number.class) != null) {
+//						cell5.setCellValue(getVal(record, "R0800_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+//						cell5.setCellStyle(numberStyle);
+//					} else {
+//						cell5.setCellValue("");
+//						cell5.setCellStyle(textStyle);
+//					}
+//
+//					// Column 7
+//					cell7 = row.createCell(7);
+//					if (getVal(record, "R0800_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+//						cell7.setCellValue(getVal(record, "R0800_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+//						cell7.setCellStyle(numberStyle);
+//					} else {
+//						cell7.setCellValue("");
+//						cell7.setCellStyle(textStyle);
+//					}
+//
+//					// Column 9
+//					cell9 = row.createCell(9);
+//					if (getVal(record, "R0800_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+//						cell9.setCellValue(getVal(record, "R0800_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+//						cell9.setCellStyle(numberStyle);
+//					} else {
+//						cell9.setCellValue("");
+//						cell9.setCellStyle(textStyle);
+//					}
+//
+//					// Column 11
+//					cell11 = row.createCell(11);
+//					if (getVal(record, "R0800_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+//						cell11.setCellValue(getVal(record, "R0800_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+//						cell11.setCellStyle(numberStyle);
+//					} else {
+//						cell11.setCellValue("");
+//						cell11.setCellStyle(textStyle);
+//					}
 
 					// row92
 					row = sheet.getRow(91);
@@ -3786,49 +4375,125 @@ public class CBUAE_BRF1_1_ReportService {
 						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
+					
+					// row94
 
-					// row95
-					row = sheet.getRow(94);
+					row = sheet.getRow(93);
 
 					// Column 5
+
 					cell5 = row.createCell(5);
-					if (getVal(record, "R0840_AMOUNT_AED_RESIDENT", Number.class) != null) {
-						cell5.setCellValue(getVal(record, "R0840_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
-						cell5.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0830_AMOUNT_AED_RESIDENT", Number.class) != null) {
+
+					    cell5.setCellValue(getVal(record, "R0830_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+
+					    cell5.setCellStyle(numberStyle);
+
 					} else {
-						cell5.setCellValue("");
-						cell5.setCellStyle(textStyle);
+
+					    cell5.setCellValue("");
+
+					    cell5.setCellStyle(textStyle);
+
 					}
 
 					// Column 7
+
 					cell7 = row.createCell(7);
-					if (getVal(record, "R0840_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-						cell7.setCellValue(getVal(record, "R0840_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
-						cell7.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0830_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+
+					    cell7.setCellValue(getVal(record, "R0830_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+
+					    cell7.setCellStyle(numberStyle);
+
 					} else {
-						cell7.setCellValue("");
-						cell7.setCellStyle(textStyle);
+
+					    cell7.setCellValue("");
+
+					    cell7.setCellStyle(textStyle);
+
 					}
 
 					// Column 9
+
 					cell9 = row.createCell(9);
-					if (getVal(record, "R0840_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
-						cell9.setCellValue(getVal(record, "R0840_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
-						cell9.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0830_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+
+					    cell9.setCellValue(getVal(record, "R0830_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell9.setCellStyle(numberStyle);
+
 					} else {
-						cell9.setCellValue("");
-						cell9.setCellStyle(textStyle);
+
+					    cell9.setCellValue("");
+
+					    cell9.setCellStyle(textStyle);
+
 					}
 
 					// Column 11
+
 					cell11 = row.createCell(11);
-					if (getVal(record, "R0840_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
-						cell11.setCellValue(getVal(record, "R0840_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
-						cell11.setCellStyle(numberStyle);
+
+					if (getVal(record, "R0830_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+
+					    cell11.setCellValue(getVal(record, "R0830_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell11.setCellStyle(numberStyle);
+
 					} else {
-						cell11.setCellValue("");
-						cell11.setCellStyle(textStyle);
+
+					    cell11.setCellValue("");
+
+					    cell11.setCellStyle(textStyle);
+
 					}
+
+//					// row95
+//					row = sheet.getRow(94);
+//
+//					// Column 5
+//					cell5 = row.createCell(5);
+//					if (getVal(record, "R0840_AMOUNT_AED_RESIDENT", Number.class) != null) {
+//						cell5.setCellValue(getVal(record, "R0840_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+//						cell5.setCellStyle(numberStyle);
+//					} else {
+//						cell5.setCellValue("");
+//						cell5.setCellStyle(textStyle);
+//					}
+//
+//					// Column 7
+//					cell7 = row.createCell(7);
+//					if (getVal(record, "R0840_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+//						cell7.setCellValue(getVal(record, "R0840_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+//						cell7.setCellStyle(numberStyle);
+//					} else {
+//						cell7.setCellValue("");
+//						cell7.setCellStyle(textStyle);
+//					}
+//
+//					// Column 9
+//					cell9 = row.createCell(9);
+//					if (getVal(record, "R0840_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+//						cell9.setCellValue(getVal(record, "R0840_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+//						cell9.setCellStyle(numberStyle);
+//					} else {
+//						cell9.setCellValue("");
+//						cell9.setCellStyle(textStyle);
+//					}
+//
+//					// Column 11
+//					cell11 = row.createCell(11);
+//					if (getVal(record, "R0840_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+//						cell11.setCellValue(getVal(record, "R0840_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+//						cell11.setCellStyle(numberStyle);
+//					} else {
+//						cell11.setCellValue("");
+//						cell11.setCellStyle(textStyle);
+//					}
 
 					// row96
 					row = sheet.getRow(95);
@@ -4086,6 +4751,82 @@ public class CBUAE_BRF1_1_ReportService {
 					} else {
 						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
+					}
+					
+					// row102
+
+					row = sheet.getRow(101);
+
+					// Column 5
+
+					cell5 = row.createCell(5);
+
+					if (getVal(record, "R0910_AMOUNT_AED_RESIDENT", Number.class) != null) {
+
+					    cell5.setCellValue(getVal(record, "R0910_AMOUNT_AED_RESIDENT", Number.class).doubleValue());
+
+					    cell5.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell5.setCellValue("");
+
+					    cell5.setCellStyle(textStyle);
+
+					}
+
+					// Column 7
+
+					cell7 = row.createCell(7);
+
+					if (getVal(record, "R0910_AMOUNT_FCY_RESIDENT", Number.class) != null) {
+
+					    cell7.setCellValue(getVal(record, "R0910_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
+
+					    cell7.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell7.setCellValue("");
+
+					    cell7.setCellStyle(textStyle);
+
+					}
+
+					// Column 9
+
+					cell9 = row.createCell(9);
+
+					if (getVal(record, "R0910_AMOUNT_AED_NON_RESIDENT", Number.class) != null) {
+
+					    cell9.setCellValue(getVal(record, "R0910_AMOUNT_AED_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell9.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell9.setCellValue("");
+
+					    cell9.setCellStyle(textStyle);
+
+					}
+
+					// Column 11
+
+					cell11 = row.createCell(11);
+
+					if (getVal(record, "R0910_AMOUNT_FCY_NON_RESIDENT", Number.class) != null) {
+
+					    cell11.setCellValue(getVal(record, "R0910_AMOUNT_FCY_NON_RESIDENT", Number.class).doubleValue());
+
+					    cell11.setCellStyle(numberStyle);
+
+					} else {
+
+					    cell11.setCellValue("");
+
+					    cell11.setCellStyle(textStyle);
+
 					}
 
 				}
