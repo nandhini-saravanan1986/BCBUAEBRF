@@ -2033,8 +2033,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 cell7 = row.createCell(7);
 					if (getVal(record, "R0180_analy_by_cur_uk_sterling", Number.class) != null) {
 						cell7.setCellValue(getVal(record, "R0180_analy_by_cur_uk_sterling", Number.class).doubleValue());
-						if (getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
 						cell7.setCellValue("");
@@ -2046,8 +2044,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 cell8 = row.createCell(8);
 					if (getVal(record, "R0180_analy_by_cur_chinese_yuan", Number.class) != null) {
 						cell8.setCellValue(getVal(record, "R0180_analy_by_cur_chinese_yuan", Number.class).doubleValue());
-						if (getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
 						cell8.setCellValue("");
@@ -2059,8 +2055,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 cell9 = row.createCell(9);
 					if (getVal(record, "R0180_analy_by_cur_japanese_yen", Number.class) != null) {
 						cell9.setCellValue(getVal(record, "R0180_analy_by_cur_japanese_yen", Number.class).doubleValue());
-						if (getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
 						cell9.setCellValue("");
@@ -2073,8 +2067,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 cell10 = row.createCell(10);
 					if (getVal(record, "R0180_analy_by_cur_bahraini_dinar", Number.class) != null) {
 						cell10.setCellValue(getVal(record, "R0180_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
-						if (getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
 						cell10.setCellValue("");
@@ -2086,8 +2078,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 cell11 = row.createCell(11);
 					if (getVal(record, "R0180_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
 						cell11.setCellValue(getVal(record, "R0180_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
-						if (getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
 						cell11.setCellValue("");
@@ -2099,8 +2089,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 cell12 = row.createCell(12);
 					if (getVal(record, "R0180_analy_by_cur_qatari_ryal", Number.class) != null) {
 						cell12.setCellValue(getVal(record, "R0180_analy_by_cur_qatari_ryal", Number.class).doubleValue());
-						if (getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
 						cell12.setCellValue("");
@@ -2112,8 +2100,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 cell13 = row.createCell(13);
 					if (getVal(record, "R0180_analy_by_cur_saudi_riyal", Number.class) != null) {
 						cell13.setCellValue(getVal(record, "R0180_analy_by_cur_saudi_riyal", Number.class).doubleValue());
-						if (getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
 						cell13.setCellValue("");
@@ -2126,8 +2112,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 cell14 = row.createCell(14);
 					if (getVal(record, "R0180_analy_by_cur_other_fgn_currencies", Number.class) != null) {
 						cell14.setCellValue(getVal(record, "R0180_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
-						if (getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
 						cell14.setCellValue("");
@@ -2139,8 +2123,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 cell15 = row.createCell(15);
 					if (getVal(record, "R0180_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
 						cell15.setCellValue(getVal(record, "R0180_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
-						if (getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
 						cell15.setCellValue("");
@@ -2157,8 +2139,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 cell4 = row.createCell(4);
 					if (getVal(record, "R0220_analy_by_cur_us_dollar", Number.class) != null) {
 						cell4.setCellValue(getVal(record, "R0220_analy_by_cur_us_dollar", Number.class).doubleValue());
-						if (getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "R0160_AMOUNT_FCY_RESIDENT", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
 						cell4.setCellValue("");
@@ -4137,8 +4117,9 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 
 				return out.toByteArray();
 			}
+	}
 					
-		}
+		
 	
 					public List<Object> getBRF2_4Archival() {
 						List<Object> BRF2_4Archivallist = new ArrayList<>();
