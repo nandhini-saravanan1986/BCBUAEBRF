@@ -1,0 +1,90 @@
+/* Tick-box dropdown for modules / menus (ModuleDropdown.js) */
+.mod-dd {
+	position: relative;
+}
+
+.mod-dd-btn {
+	width: 100%;
+	min-height: 31px;
+	padding: 3px 24px 3px 8px;
+	font-size: 14px;
+	text-align: left;
+	color: #495057;
+	background: #fff;
+	border: 1px solid #ced4da;
+	border-radius: .2rem;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	position: relative;
+}
+
+.mod-dd-btn:after {
+	content: "";
+	position: absolute;
+	right: 9px;
+	top: 13px;
+	border-left: 5px solid transparent;
+	border-right: 5px solid transparent;
+	border-top: 5px solid #495057;
+}
+
+/* View / verify / delete: show the names only */
+.mod-dd-btn.mod-dd-readonly {
+	background: #e9ecef;
+	cursor: default;
+	white-space: normal;
+}
+
+.mod-dd-btn.mod-dd-readonly:after {
+	display: none;
+}
+
+.mod-dd-list {
+	display: none;
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 100%;
+	z-index: 1050;
+	margin-top: 2px;
+	padding: 4px 0;
+	background: #fff;
+	border: 1px solid #ced4da;
+	border-radius: .2rem;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, .2);
+}
+
+/* Not enough room below: open upward */
+.mod-dd-list.mod-dd-up {
+	top: auto;
+	bottom: 100%;
+	margin: 0 0 2px 0;
+}
+
+.mod-dd-item {
+	display: block;
+	margin: 0;
+	padding: 5px 10px;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.mod-dd-item:hover {
+	background: #f1f3f5;
+}
+
+.mod-dd-item input {
+	margin-right: 8px;
+}
+
+.mod-dd-empty {
+	display: block;
+	padding: 6px 10px;
+	color: #6c757d;
+}
+
+.mod-dd-off {
+	opacity: .5;
+	cursor: not-allowed;
+}

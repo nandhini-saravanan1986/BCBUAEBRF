@@ -56,6 +56,9 @@ PURPOSE		: Access the Modules by Role
 
 	<script src="/webjars/datatables/1.10.19/js/dataTables.bootstrap4.min.js"
 		th:src="@{/webjars/datatables/1.10.19/js/dataTables.bootstrap4.min.js}"></script>
+
+	<link rel="stylesheet" th:href="@{/css/ModuleDropdown.css}" />
+	<script th:src="@{/js/ModuleDropdown.js}"></script>
 	<style>
 		.btns {
 			float: right;
@@ -158,27 +161,24 @@ PURPOSE		: Access the Modules by Role
 			var formmode = a.getAttribute("data-formmode");
 			console.log('Form mode:', formmode);
 
-			var checkboxes = {
-				admin: document.querySelector("#Admin:checked") ? 'Y' : 'N',
-				BRF_Reports: document.querySelector("#BRF_Reports:checked") ? 'Y' : 'N',
-				Archival: document.querySelector("#Archival:checked") ? 'Y' : 'N',
-				AUDIT_US: document.querySelector("#AUDIT_US:checked") ? 'Y' : 'N'
-			};
-
-			var finalVar = [];
-			for (var key in checkboxes) {
-				if (checkboxes[key] === 'Y') {
-					finalVar.push(key);
-				}
+			var menus = mdSelected("menuBox");
+			if (menus.length == 0) {
+				alert("Please select at least one Menu");
+				return false;
 			}
-			var finalString = finalVar.join(',');
+			var finalString = menus.join(',');
 			console.log('Final string:', finalString);
 
+			// Y or N flag of one menu
+			var flag = function (code) {
+				return $.inArray(code, menus) >= 0 ? 'Y' : 'N';
+			};
+
 			var formData = new FormData(document.getElementById("IPSAccessRole"));
-			formData.append("adminValue", checkboxes.admin);
-			formData.append("BRF_ReportsValue", checkboxes.BRF_Reports);
-			formData.append("Archival", checkboxes.Archival);
-			formData.append("auditUsValue", checkboxes.AUDIT_US);
+			formData.append("adminValue", flag('admin'));
+			formData.append("BRF_ReportsValue", flag('BRF_Reports'));
+			formData.append("Archival", flag('Archival'));
+			formData.append("auditUsValue", flag('AUDIT_US'));
 			formData.append("finalString", finalString);
 
 			if ($('#IPSAccessRole').valid()) {
@@ -194,6 +194,7 @@ PURPOSE		: Access the Modules by Role
 						$('#alert').modal("toggle");
 						if (formmode === 'add') {
 							document.getElementById("IPSAccessRole").reset();
+							mdFill("menuBox", null, null, [], false);
 						}
 					},
 					error: function (xhr, status, error) {
@@ -209,6 +210,11 @@ PURPOSE		: Access the Modules by Role
 		}
 
 		document.addEventListener("DOMContentLoaded", function () {
+		    // Menu List dropdown: all modules, the saved ones ticked, read only except add and edit
+		    var pageMode = /*[[${formmode}]]*/ '';
+		    var savedMenus = mdSplit(/*[[${IPSAccessRole?.menulist}]]*/ '');
+		    mdFill("menuBox", null, null, savedMenus, pageMode != 'add' && pageMode != 'edit');
+
 		    const roleIdSelect = document.getElementById("roleId");
 		    const roleDescInput = document.getElementById("roleDesc");
 		    const workClassSelect = document.getElementById("workClass");
@@ -279,11 +285,7 @@ PURPOSE		: Access the Modules by Role
 		// User maker and checker roles cannot get the Admin menu
 		function limitAdminMenu() {
 		    var isUserRole = document.getElementById("roleId").value.startsWith("USR");
-
-		    $("#Admin").prop("disabled", isUserRole);
-		    if (isUserRole) {
-		        $("#Admin").prop("checked", false);
-		    }
+		    mdSetDisabled("menuBox", "admin", isUserRole);
 		}
 
 		function verifySubmit(a) {
@@ -291,11 +293,23 @@ PURPOSE		: Access the Modules by Role
 		    var entryUser = a.getAttribute("data-entryUser");
 		    var modifyUser = a.getAttribute("data-modifyUser");
 		    var loginUser = /*[[${session.USERID}]]*/ '';
+		    var loginRole = /*[[${session.ROLEID}]]*/ '';
+		    var makerRole = a.getAttribute("data-maker_role");
 
-		    if (entryUser === loginUser || modifyUser === loginUser) {
-		        $("#alertmsg").text("Maker-Checker Violation: Same user cannot verify.");
-		        $('#alert').modal("toggle");
-		        return false;
+		    // MGR can verify any role, even the ones they made; the others need the checks below
+		    if (loginRole !== "MGR") {
+		        if (entryUser === loginUser || modifyUser === loginUser) {
+		            $("#alertmsg").text("Maker-Checker Violation: Same user cannot verify.");
+		            $('#alert').modal("toggle");
+		            return false;
+		        }
+
+		        // ADM-C can verify only the roles made by ADM-M
+		        if (!(loginRole === "ADM-C" && makerRole === "ADM-M")) {
+		            $("#alertmsg").text("You cannot verify this role");
+		            $('#alert').modal("toggle");
+		            return false;
+		        }
 		    }
 
 		    if (!roleId) {
@@ -381,6 +395,13 @@ PURPOSE		: Access the Modules by Role
 
 		function verify_btn_submit(a) {
 			var srlno = a.getAttribute("data-roleId");
+			var loginRole = a.getAttribute("data-loginrole");
+
+			// Only ADM-C and MGR can open the verify page
+			if (loginRole !== "ADM-C" && loginRole !== "MGR") {
+				alert('You do not have verification access.');
+				return;
+			}
 
 			location.href = 'AccessandRoles?formmode=verify&userid=' + srlno;
 
@@ -469,7 +490,7 @@ PURPOSE		: Access the Modules by Role
               <i class="fa fa-check-circle action-icon verify"
                  title="Verify"
                  th:if="${AccessRole?.entityFlg} == 'N'"
-                 th:attr="data-roleId=${AccessRole?.roleId}"
+                 th:attr="data-roleId=${AccessRole?.roleId},data-loginrole=${session.ROLEID}"
                  onclick="verify_btn_submit(this)"></i>
                  
               <!-- View Icon -->
@@ -682,133 +703,12 @@ PURPOSE		: Access the Modules by Role
 													<div class="col-sm-1"></div>
 
 													<label class="col-sm-2">Menu List<span
-															style="color: red !important">*</span></label>
+																style="color: red !important">*</span></label>
 
-													<div class="col-sm-3" th:if="${formmode}=='view' OR ${formmode}=='verify'">
-														
-														<input type="text" id="permissions"
-															class="form-control form-control-sm"
-															th:value="${IPSAccessRole.menulist}"
-															readonly>
-													</div>
 													<div class="col-sm-3">
-														<div id="log" style="background-color: #dbdfe2; display: none;">
-														</div>
-
-														<div id="menucontent">
-															<!-- This is where selected menu items will be shown -->
-															<div id="menuValue" class="pl-2"></div>
-														</div>
-													</div>
-
-													<!-- Search Icon to open Modal -->
-													<div class="col-sm-1" th:if="${formmode}=='add' OR ${formmode}=='edit'">
-													
-													
-														<a th:if="${formmode}=='add' OR ${formmode}=='edit'" href="#">
-															<i class="fas fa-search searchico" data-toggle="modal"
-																data-target="#finusers" id="iconacc"></i>
-														</a>
+														<div class="mod-dd" id="menuBox"></div>
 													</div>
 												</div>
-
-												<!-- Hidden field to store selected menu list as comma-separated -->
-												<input type="hidden" id="menuListHidden" />
-
-												<!-- Modal for Menu List -->
-												<div class="modal fade" id="finusers">
-													<div
-														class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-														<div class="modal-content" style="border: 2px solid black;">
-															<!-- Modal Header -->
-															<div class="modal-header"
-																style="background-color: #386276;">
-																<h4 class="modal-title">Menu List<span
-																		style="color: red !important">*</span></h4>
-																<button type="button" class="close"
-																	data-dismiss="modal">&times;</button>
-															</div>
-
-															<!-- Modal Body -->
-															<div class="modal-body" style="background-color: #e6eaed;">
-																<!-- Admin Checkbox -->
-																<input type="checkbox" class="menu-checkbox" id="Admin"
-																	value="Admin" /> Admin
-																<ul>
-																	<li>User Profile</li>
-																	<li>Access and Roles</li>
-																</ul>
-
-																<!-- RT Reports Checkbox -->
-																<input type="checkbox" class="menu-checkbox"
-																	id="BRF_Reports" value="BRF REPORTS" /> BRF REPORTS
-																<ul>
-																	<li>Fortnightly</li>
-																	<li>Monthly 1</li>
-																	<li>Monthly 2</li>
-																	<li>Monthly 3</li>
-																	<li>Quarterly 2</li>
-																	<li>Half Yearly 1</li>
-																	<li>Yearly 1</li>
-																</ul>
-
-																<input type="checkbox" class="menu-checkbox" id="Archival"
-																	value="Archival" />ARCHIVAL
-																<ul>
-																	<li>Fortnightly</li>
-																	<li>Monthly 1</li>
-																	<li>Monthly 2</li>
-																	<li>Monthly 3</li>
-																	<li>Quarterly 2</li>
-																	<li>Half Yearly 1</li>
-																	<li>Yearly 1</li>
-																</ul>
-																
-																<input type="checkbox" class="menu-checkbox"
-																	id="AUDIT_US" value="AUDIT_US" />AUDIT
-																<ul>
-																	<li>User Audit</li>
-																	<li>Service Audit</li>
-																</ul>
-
-																<!-- Submit Button -->
-																<div style="float: right;">
-																	<button type="button" class="btn btn-primary"
-																		data-dismiss="modal" onclick="getvalue();">
-																		SUBMIT
-																	</button>
-																</div>
-															</div>
-														</div>
-													</div>
-												</div>
-
-												<!-- JavaScript to process checkbox selections -->
-												<script>
-													function getvalue() {
-														let selectedMenus = [];
-
-														// Collect all checked checkboxes with class 'menu-checkbox'
-														document.querySelectorAll('.menu-checkbox').forEach(function (checkbox) {
-															if (checkbox.checked) {
-																selectedMenus.push(checkbox.value);
-															}
-														});
-
-														// Display selected items outside the modal
-														const menuDiv = document.getElementById("menuValue");
-														menuDiv.innerHTML = ""; // Clear previous items
-
-														selectedMenus.forEach(function (menu) {
-															const p = document.createElement("p");
-															p.textContent = menu;
-															menuDiv.appendChild(p);
-														});
-
-														// Store in hidden input for form submission
-														document.getElementById("menuListHidden").value = selectedMenus.join(',');
-													}
-												</script>
 
 											</form>
 
@@ -826,7 +726,7 @@ PURPOSE		: Access the Modules by Role
 												onclick="submitform(this);">Submit</button>
 											<button th:if="${formmode}=='verify'" type="button" class="custom-tab-btn"
 												form="IPSAccessRole" th:attr="data-formmode='verify',data-entryUser=${IPSAccessRole.entryUser},
-									data-modifyUser=${IPSAccessRole.modifyUser}" id="btnSubmit" onclick="verifySubmit(this);">Submit</button>
+									data-modifyUser=${IPSAccessRole.modifyUser},data-maker_role=${makerRole}" id="btnSubmit" onclick="verifySubmit(this);">Submit</button>
 
 											<button th:if="${formmode}=='delete'" type="button" class="custom-tab-btn"
 												form="IPSAccessRole" th:attr="data-formmode='delete',data-entryUser=${IPSAccessRole.entryUser},data-roleId=${IPSAccessRole.roleId},

@@ -503,14 +503,20 @@ public String verifyUser(UserProfile userProfile, String inputUser) {
 
 		String maker = user.getModify_user() != null ? user.getModify_user() : user.getEntry_user();
 
-		if (maker == null) {
+		return getRoleOfUser(maker);
+	}
+
+	// Role id of the given user id, empty when the user or role is not found
+	public String getRoleOfUser(String userId) {
+
+		if (userId == null) {
 			return "";
 		}
 
-		Optional<UserProfile> makerProfile = userProfileRep.findById(maker);
+		Optional<UserProfile> profile = userProfileRep.findById(userId);
 
-		if (makerProfile.isPresent() && makerProfile.get().getRole_id() != null) {
-			return makerProfile.get().getRole_id();
+		if (profile.isPresent() && profile.get().getRole_id() != null) {
+			return profile.get().getRole_id();
 		}
 		return "";
 	}

@@ -142,7 +142,11 @@ public class NavigationController {
 		} else if (formmode.equals("verify")) {
 			md.addAttribute("menuname", "ACCESS AND ROLES - VERIFY");
 			md.addAttribute("formmode", formmode);
-			md.addAttribute("IPSAccessRole", AccessRoleService.getRoleId(userid));
+			AccessAndRoles roleToVerify = AccessRoleService.getRoleId(userid);
+			md.addAttribute("IPSAccessRole", roleToVerify);
+			// Role of the user who last created or modified this role
+			String roleMaker = roleToVerify.getModifyUser() != null ? roleToVerify.getModifyUser() : roleToVerify.getEntryUser();
+			md.addAttribute("makerRole", loginServices.getRoleOfUser(roleMaker));
 
 		} else if (formmode.equals("delete")) {
 			md.addAttribute("menuname", "ACCESS AND ROLES - DELETE");

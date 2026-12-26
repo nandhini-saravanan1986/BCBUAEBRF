@@ -1,0 +1,386 @@
+<!DOCTYPE html SYSTEM "http://www.thymeleaf.org/dtd/xhtml1-strict-thymeleaf-4.dtd">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>BRF</title>
+<link rel="stylesheet" type="text/css" href="/webjars/bootstrap/4.3.1/css/bootstrap.min.css"
+	th:href="@{/webjars/bootstrap/4.3.1/css/bootstrap.min.css}">
+<link rel="stylesheet" type="text/css" href="/webjars/font-awesome/5.9.0/css/all.min.css"
+	th:href="@{/webjars/font-awesome/5.9.0/css/all.min.css}">
+<link rel="stylesheet" type="text/css" href="/webjars/jquery-ui/1.12.1/jquery-ui.min.css"
+	th:href="@{/webjars/jquery-ui/1.12.1/jquery-ui.min.css}">
+<link rel="shortcut icon" th:href="@{/favicon.ico}" type="image/x-icon">
+<link rel="icon" th:href="@{/favicon.ico}" type="image/x-icon">
+<link rel="stylesheet" th:href="@{/css/CustomButton.css}" />
+
+<script src="/webjars/bootstrap/4.3.1/js/bootstrap.min.js"
+	th:src="@{/webjars/bootstrap/4.3.1/js/bootstrap.min.js}"></script>
+<script src="/webjars/popper.js/1.14.7/umd/popper.min.js"
+	th:src="@{/webjars/popper.js/1.14.7/umd/popper.min.js}"></script>
+<script src="/webjars/jquery/3.4.1/jquery.min.js" th:src="@{/webjars/jquery/3.4.1/jquery.min.js}"></script>
+<script src="/webjars/jquery-ui/1.12.1/jquery-ui.min.js"
+	th:src="@{/webjars/jquery-ui/1.12.1/jquery-ui.min.js}"></script>
+
+<script>
+	// Dates (yyyy-mm-dd) that have data for the selected report
+	var availableDates = {};
+
+	// The header zooms the page, so jQuery UI places the calendar in the wrong spot; this moves it under the input
+	function placeCalendar(input) {
+		var calendar = $('#ui-datepicker-div');
+		var inputBox = input.getBoundingClientRect();
+		var left = parseFloat(calendar.css('left'));
+		var top = parseFloat(calendar.css('top'));
+		var start = calendar[0].getBoundingClientRect();
+
+		// Move by 100px once to learn how many screen pixels one css pixel is worth
+		calendar.css({ left: left + 100, top: top + 100 });
+		var moved = calendar[0].getBoundingClientRect();
+		var scaleX = (moved.left - start.left) / 100;
+		var scaleY = (moved.top - start.top) / 100;
+
+		if (!scaleX || !scaleY) {
+			calendar.css({ left: left, top: top });
+			return;
+		}
+		calendar.css({ left: left + (inputBox.left - start.left) / scaleX, top: top + (inputBox.bottom - start.top) / scaleY });
+	}
+
+	$(function () {
+		$('#reportDate').datepicker({
+			dateFormat: 'dd-mm-yy',
+			changeMonth: true,
+			changeYear: true,
+			beforeShow: function (input) {
+				setTimeout(function () { placeCalendar(input); }, 0);
+			},
+			beforeShowDay: function (date) {
+				var key = $.datepicker.formatDate('yy-mm-dd', date);
+				if (availableDates[key]) {
+					return [true, 'has-data', 'Data available'];
+				}
+				return [false, 'no-data', 'No data'];
+			}
+		});
+	});
+
+	function goHome() {
+		window.location.href = '/BRF/Dashboard';
+	}
+
+	function goBack() {
+		window.history.back();
+	}
+
+	function clearErrors() {
+		$('#reportError').text('');
+		$('#dateError').text('');
+	}
+
+	function showMessage(title, message) {
+		$('#msgTitle').text(title);
+		$('#msgText').text(message);
+		$('#msgModal').modal('show');
+	}
+
+	// A new report means a new set of dates, so the old date is dropped
+	function reportChanged() {
+		var report = $('#reportSelect').val();
+		availableDates = {};
+		$('#reportDate').val('');
+		$('#reportDate').prop('disabled', true);
+		clearErrors();
+
+		if (!report) {
+			$('#dateHint').text('Select a report first.');
+			return;
+		}
+
+		$('#dateHint').text('Loading available dates...');
+		$.ajax({
+			url: './SourceResource/AvailableDates',
+			type: 'GET',
+			data: { report: report },
+			success: function (dates) {
+				// Ignore the answer if the user already picked another report
+				if ($('#reportSelect').val() !== report) {
+					return;
+				}
+				if (dates.length === 0) {
+					$('#dateHint').text('No data available for this report.');
+					return;
+				}
+				for (var i = 0; i < dates.length; i++) {
+					availableDates[dates[i]] = true;
+				}
+				var firstDate = $.datepicker.parseDate('yy-mm-dd', dates[0]);
+				var lastDate = $.datepicker.parseDate('yy-mm-dd', dates[dates.length - 1]);
+				$('#reportDate').datepicker('option', { minDate: firstDate, maxDate: lastDate, defaultDate: lastDate });
+				$('#reportDate').prop('disabled', false);
+				$('#dateHint').text(dates.length + ' date(s) have data. Greyed dates cannot be selected.');
+			},
+			error: function () {
+				$('#dateHint').text('Could not load the available dates. Please try again.');
+			}
+		});
+	}
+
+	function downloadSource() {
+		var report = $('#reportSelect').val();
+		var dateText = $('#reportDate').val();
+		var valid = true;
+		clearErrors();
+
+		if (!report) {
+			$('#reportError').text('Report Selection is mandatory.');
+			valid = false;
+		}
+		if (!dateText) {
+			$('#dateError').text('Report Date is mandatory.');
+			valid = false;
+		}
+		if (!valid) {
+			return;
+		}
+
+		var reportDate = $.datepicker.formatDate('yy-mm-dd', $('#reportDate').datepicker('getDate'));
+
+		$('#overlay').fadeIn(300);
+		$('#btnDownload').prop('disabled', true);
+
+		$.ajax({
+			url: './SourceResource/Download',
+			type: 'GET',
+			data: { report: report, reportDate: reportDate },
+			xhrFields: {
+				responseType: 'blob'
+			},
+			success: function (blob, status, xhr) {
+				var filename = 'Source_Resource_' + reportDate + '.xlsx';
+				var disposition = xhr.getResponseHeader('Content-Disposition');
+				if (disposition && disposition.indexOf('attachment') !== -1) {
+					var matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
+					if (matches != null && matches[1]) {
+						filename = matches[1].replace(/['"]/g, '');
+					}
+				}
+
+				var link = document.createElement('a');
+				var url = window.URL.createObjectURL(blob);
+				link.href = url;
+				link.download = filename;
+				document.body.appendChild(link);
+				link.click();
+				document.body.removeChild(link);
+				window.URL.revokeObjectURL(url);
+
+				downloadFinished();
+				showMessage('Success', filename + ' downloaded successfully.');
+			},
+			error: function (xhr) {
+				downloadFinished();
+				if (xhr.status === 404) {
+					showMessage('Information', 'No data is available for the selected report date.');
+				} else if (xhr.status === 403) {
+					showMessage('Error', 'You do not have access to Source Resource.');
+				} else {
+					showMessage('Error', 'An error occurred while downloading the file. Please try again.');
+				}
+			}
+		});
+	}
+
+	function downloadFinished() {
+		$('#overlay').fadeOut(300);
+		$('#btnDownload').prop('disabled', false);
+	}
+</script>
+
+<style>
+	/* --- Loader --- */
+	#overlay {
+		position: fixed;
+		top: 0;
+		z-index: 9999;
+		width: 100%;
+		height: 100%;
+		display: none;
+		background: rgba(0, 0, 0, 0.5);
+	}
+
+	.cv-spinner {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+	}
+
+	.spinner {
+		width: 40px;
+		height: 40px;
+		border: 4px solid #f3f3f3;
+		border-top: 4px solid #376275;
+		border-radius: 50%;
+		animation: spin 1s linear infinite;
+	}
+
+	.spinner-text {
+		margin-top: 12px;
+		color: white !important;
+	}
+
+	@keyframes spin {
+		0% { transform: rotate(0deg); }
+		100% { transform: rotate(360deg); }
+	}
+
+	.card-header {
+		background-color: #376275;
+		color: white;
+		padding: 10px 15px;
+	}
+
+	.left-arrow-circle {
+		width: 35px;
+		height: 35px;
+		border-radius: 50%;
+		background-color: white;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-right: 10px;
+		transition: background-color 0.3s, transform 0.2s;
+	}
+
+	.left-arrow-circle i {
+		color: rgb(107, 122, 143);
+	}
+
+	.left-arrow-circle:hover {
+		background-color: rgb(107, 122, 143);
+		cursor: pointer;
+		transform: scale(1.05);
+		border: 2px solid white;
+	}
+
+	.left-arrow-circle:hover i {
+		color: white;
+	}
+
+	/* --- Calendar: dates with data are highlighted, the rest are grey and not selectable --- */
+	.ui-datepicker td.ui-state-disabled {
+		opacity: 1;
+		cursor: not-allowed;
+	}
+
+	/* !important because the header sets a global colour and bold on every "div span" */
+	.ui-datepicker td.ui-state-disabled span {
+		background: #e9ecef;
+		color: #adb5bd !important;
+		font-weight: normal !important;
+		border-color: #e9ecef;
+	}
+
+	.ui-datepicker td.has-data a {
+		background: #e3f2f7;
+		color: #376275;
+		font-weight: bold;
+		border: 1px solid #376275;
+	}
+
+	.ui-datepicker td.has-data a.ui-state-active,
+	.ui-datepicker td.has-data a:hover {
+		background: #376275;
+		color: white;
+	}
+
+	#reportDate {
+		background-color: white;
+		cursor: pointer;
+	}
+
+	#reportDate:disabled {
+		background-color: #e9ecef;
+		cursor: not-allowed;
+	}
+</style>
+</head>
+
+<body>
+	<div id="overlay">
+		<div class="cv-spinner">
+			<div class="spinner"></div>
+			<div class="spinner-text">Preparing the Excel file. Please wait...</div>
+		</div>
+	</div>
+
+	<div class="container-fluid">
+		<div class="row">
+			<div th:insert="HeaderMenu :: header"></div>
+			<div class="col-sm-12">
+				<div class="card mt-5">
+					<div class="card-header d-flex align-items-center">
+						<div class="left-arrow-circle" onclick="goBack();">
+							<i class="fa fa-arrow-left"></i>
+						</div>
+						<h4 class="mb-0 text-white">SOURCE RESOURCE</h4>
+					</div>
+
+					<div class="card-body">
+						<div class="form-row">
+							<div class="form-group col-md-4">
+								<label for="reportSelect">Report Selection <span style="color: red !important">*</span></label>
+								<select id="reportSelect" class="form-control" onchange="reportChanged();">
+									<option value="">Select report</option>
+									<option th:each="report : ${reports}" th:value="${report.key}"
+										th:text="${report.value}"></option>
+								</select>
+								<div id="reportError" class="text-danger small"></div>
+							</div>
+
+							<div class="form-group col-md-4">
+								<label for="reportDate">Report Date <span style="color: red !important">*</span></label>
+								<input type="text" id="reportDate" class="form-control" placeholder="dd-mm-yyyy"
+									readonly="readonly" disabled="disabled" autocomplete="off" />
+								<div id="dateError" class="text-danger small"></div>
+								<div id="dateHint" class="text-muted small">Select a report first.</div>
+							</div>
+
+							<div class="form-group col-md-4 d-flex align-items-start" style="padding-top: 32px;">
+								<button type="button" id="btnDownload" class="btn btn-success" onclick="downloadSource();">
+									<i class="fas fa-file-excel mr-1"></i> Download
+								</button>
+							</div>
+						</div>
+					</div>
+
+					<div class="card-footer text-center">
+						<button type="button" class="custom-tab-btn" id="btnHome" onclick="goHome();">Home</button>
+					</div>
+				</div>
+			</div>
+
+			<div class="modal fade" id="msgModal" tabindex="-1" role="dialog">
+				<div class="modal-dialog modal-dialog-centered" role="document">
+					<div class="modal-content">
+						<div class="modal-header">
+							<h5 class="modal-title" id="msgTitle">Notification</h5>
+							<button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+								<span aria-hidden="true">&times;</span>
+							</button>
+						</div>
+						<div class="modal-body text-center">
+							<p id="msgText"></p>
+						</div>
+						<div class="modal-footer">
+							<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+
+</html>

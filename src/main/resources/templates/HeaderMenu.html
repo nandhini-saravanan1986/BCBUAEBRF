@@ -214,11 +214,10 @@
 
 	<script type="text/javascript">
 		document.addEventListener("DOMContentLoaded", function () {
-			let menuTimeout;
-
 			// Function to show menu
 			function showMenu(menu) {
-				clearTimeout(menuTimeout);
+				// Every menu keeps its own hide timer
+				clearTimeout(menu.hideTimer);
 
 				// Hide all other submenus before showing the new one
 				document.querySelectorAll('.dropdown-submenu .dropdown-menu').forEach(m => {
@@ -232,7 +231,7 @@
 
 			// Function to hide menu with delay
 			function hideMenu(menu) {
-				menuTimeout = setTimeout(() => {
+				menu.hideTimer = setTimeout(() => {
 					menu.style.display = "none";
 				}, 200); // 200ms delay
 			}
@@ -244,7 +243,7 @@
 					const dropdownMenu = this.querySelector(".dropdown-menu");
 					if (dropdownMenu) {
 						// Hide all other main dropdowns
-						document.querySelectorAll('.nav-item.dropdown .dropdown-menu').forEach(m => {
+						document.querySelectorAll('.nav-item.dropdown > .dropdown-menu').forEach(m => {
 							if (m !== dropdownMenu) {
 								m.style.display = "none";
 							}
@@ -896,16 +895,9 @@
 	    e.preventDefault();
 	    e.stopPropagation();
 
-	    var submenu = $(this).next('.dropdown-menu');
-
-	    // If submenu is already visible, close it
-	    if (submenu.is(':visible')) {
-	      submenu.hide();
-	    } else {
-	      // Hide all other open submenus first
-	      $('.dropdown-submenu .dropdown-menu').hide();
-	      submenu.show();
-	    }
+	    // A click only opens the submenu, hover already opens it so a click must not close it
+	    $('.dropdown-submenu .dropdown-menu').hide();
+	    $(this).next('.dropdown-menu').show();
 	  });
 
 	  // Hide submenu when clicking anywhere else
@@ -1071,6 +1063,15 @@
 							    </ul>
 							</li>
 							
+
+							<li class="nav-item dropdown" style=" text-align: center;"
+								th:if="${session.DOMAINID != null and #strings.containsIgnoreCase(session.DOMAINID, 'SOURCE')}">
+								<a href="#" class="dropdown-toggle">Source</a>
+								<ul class="dropdown-menu">
+									<li><a href="#" class="nav-link" id="SourceResource"
+											onclick="contentLoad(this)">Source Resource</a></li>
+								</ul>
+							</li>
 
 							<li class="nav-item dropdown" style=" text-align: center;"
 								th:if="${session.DOMAINID != null and #strings.containsIgnoreCase(session.DOMAINID, 'BRF_Reports')}">

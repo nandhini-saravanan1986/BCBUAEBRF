@@ -40,6 +40,8 @@
 	src="/webjars/datatables/1.10.19/js/dataTables.bootstrap4.min.js"
 	th:src="@{/webjars/datatables/1.10.19/js/dataTables.bootstrap4.min.js}"></script>
 	<link rel="stylesheet" th:href="@{/css/CustomButton.css}" />
+	<link rel="stylesheet" th:href="@{/css/ModuleDropdown.css}" />
+	<script th:src="@{/js/ModuleDropdown.js}"></script>
 
 <style>
 
@@ -398,7 +400,9 @@ font-family: verdana;
 	                if (data) {
 	                    $("#role_desc").val(data.roleDesc || "");
 	                    $("#work_class").val(data.workClass || "");
-	                    $("#domainId").val(data.menulist || ""); // assuming you're using menulist as domain info
+	                    // Module list = the modules of the chosen role, all ticked
+	                    var roleModules = mdSplit(data.menulist);
+	                    mdFill("moduleBox", "domainId", roleModules, roleModules, false);
 
 	                    if ((data.menulist || "").includes("BRF_Reports")) {
 	                        $("#acctAccessContainer").show();
@@ -467,6 +471,11 @@ font-family: verdana;
 	        return false;
 	    }
 
+	    if (!$("#domainId").val()) {
+	        alert("Please select at least one Module");
+	        return false;
+	    }
+
 	    $("#loader1").modal("toggle");
 
 	    var url = "./createUser?formmode=" + formmode;
@@ -490,15 +499,33 @@ font-family: verdana;
 	
 	/*]]>*/
 </script>
-<script>
-	function submitdata() {
-		var domainids = []; 
-		$.each($("input[name='dom']:checked"), function() {
-			domainids.push($(this).val());
-		});
-		$("#getDomain").modal('hide');
-		$("#domainId").val(domainids.join(","));
-	}
+<script th:inline="javascript">
+	// Fill the Module dropdown when the page opens
+	$(document).ready(function () {
+		var formmode = /*[[${formmode}]]*/ '';
+		var savedModules = mdSplit(/*[[${userProfile?.domain_id}]]*/ '');
+		var roleId = /*[[${userProfile?.role_id}]]*/ '';
+
+		if (formmode == 'add') {
+			mdFill("moduleBox", "domainId", [], [], false);
+		} else if (formmode == 'edit') {
+			// The list is the modules of the role, plus any module the user already has
+			$.ajax({
+				url: "/BRF/getRoleDetails",
+				type: "GET",
+				data: { roleId: roleId },
+				success: function (data) {
+					var allowed = mdSplit(data ? data.menulist : "").concat(savedModules);
+					mdFill("moduleBox", "domainId", allowed, savedModules, false);
+				},
+				error: function () {
+					mdFill("moduleBox", "domainId", savedModules, savedModules, false);
+				}
+			});
+		} else if (formmode == 'view' || formmode == 'delete' || formmode == 'verify') {
+			mdFill("moduleBox", "domainId", null, savedModules, true);
+		}
+	});
 </script>
 <script>
 function deleteuser() {
@@ -677,20 +704,6 @@ function validateEmail(input) {
     });
   });
 </script>
-    <script>
-    $(document).ready(function () {
-        $('#openDomainModal').click(function (e) {
-            e.preventDefault(); // Prevent default <a> link behavior
-            $('#getDomain').modal('show'); // Show the modal manually
-        });
-    });
-</script>
- <script>
-function cancelpop() {
-    $('#getDomain').modal('hide');
-}
-</script>
-
 </head>
 <title>BRF</title>
 <body>
@@ -1308,26 +1321,17 @@ function cancelpop() {
 
 									<label class="col-sm-2">Module<b style="color:red;">*</b></label>
 									<div class="col-sm-3" th:if="${formmode}=='add'">
-										<input type="text" id="domainId" name="domain_id"
-											class="form-control form-control-sm" required readonly/>
-
+										<div class="mod-dd" id="moduleBox"></div>
+										<input type="hidden" id="domainId" name="domain_id" />
 									</div>
 									<div class="col-sm-3" th:if="${formmode}=='edit'">
-										<input type="text" id="domainId" th:field="*{domain_id}" readonly
-											class="form-control form-control-sm" autocomplete="false"
-											required />
+										<div class="mod-dd" id="moduleBox"></div>
+										<input type="hidden" id="domainId" th:field="*{domain_id}" />
 									</div>
-									<div class="col-sm-3" th:if="${formmode}=='view'">
-										<input type="text" th:field="*{domain_id}"
-											class="form-control form-control-sm" autocomplete="false"
-											readonly/>
+									<div class="col-sm-3" th:if="${formmode}=='view' OR ${formmode}=='delete'">
+										<div class="mod-dd" id="moduleBox"></div>
 									</div>
-									<div class="col-sm-3" th:if="${formmode}=='delete'">
-										<input type="text" th:field="*{domain_id}"
-											class="form-control form-control-sm" autocomplete="false"
-											readonly/>
-									</div>
-									
+
 								</div>
 								<div class="row formline">
     <!-- Permissions -->
@@ -1648,10 +1652,8 @@ function cancelpop() {
 
 									<label class="col-sm-2">Module<b style="color:red;">*</b></label>
 									<div class="col-sm-3">
-										<input type="text" th:field="*{domain_id}"
-											th:value="${domain_id}" id="domainId"
-											class="form-control form-control-sm" required readonly="readonly"/>
-
+										<div class="mod-dd" id="moduleBox"></div>
+										<input type="hidden" th:field="*{domain_id}" id="domainId" />
 									</div>
 									
 								</div>
@@ -1719,29 +1721,6 @@ function cancelpop() {
 	</div>
 
 <br>
-		<div class="modal fade" id="getDomain" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
-        <div class="modal-content">
-            <div class="modal-header" style="background-color: darkorange;">
-                <h4 class="modal-title">Domain Id</h4>
-<!--                 <button type="button" class="close" data-dismiss="modal">×</button>
- -->            </div>
-            <div class="modal-body">
-                <ul class="list-group">
-                    <li class="list-group-item" th:each="domainlist : ${domains}">
-                        <input type="checkbox" name="dom" th:value="${domainlist}" />
-                        <label th:text="${domainlist}"></label>
-                    </li>
-                </ul>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="custom-tab-btn" style="background-color:darkorange" onclick="submitdata();">Submit</button>
-                <button type="button" class="custom-tab-btn" style="background-color:darkorange" data-dismiss="modal" onclick="cancelpop()">Cancel</button>
-            </div>
-        </div>
-    </div>
-</div>
-
 
 		<div class="modal fade" id="alert">
 		<div
