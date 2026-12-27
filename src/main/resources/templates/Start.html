@@ -1,240 +1,318 @@
-<!DOCTYPE html SYSTEM "http://www.thymeleaf.org/dtd/xhtml1-strict-thymeleaf-4.dtd">
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org"
-	xmlns:sec="https://www.thymeleaf.org/thymeleaf-extras-springsecurity3">
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
 
 <head>
 	<meta charset="utf-8" />
-	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>BRF</title>
-
-	<link rel="stylesheet" type="text/css" href="/webjars/bootstrap/4.3.1/css/bootstrap.css"
-		th:href="@{/webjars/bootstrap/4.3.1/css/bootstrap.css}">
-	<script src="/webjars/bootstrap/4.3.1/js/bootstrap.js"
-		th:src="@{/webjars/bootstrap/4.3.1/js/bootstrap.js}"></script>
-	<script src="/webjars/jquery/3.4.1/jquery.js" th:src="@{/webjars/jquery/3.4.1/jquery.js}"></script>
 
 	<link rel="shortcut icon" th:href="@{/favicon.ico}" type="image/x-icon">
 	<link rel="icon" th:href="@{/favicon.ico}" type="image/x-icon">
 
-	<script>
-		$(function () {
-			var windHeight = $(window).height();
-			var topmargin = (windHeight / 2) - (353 / 2);
-			$(".login").css("margin-top", topmargin * 0.8 + "px");
-
-		});
-
-		$(window).resize(function () {
-			var windHeight = $(window).height();
-			var topmargin = (windHeight / 2) - (353 / 2);
-			$(".login").css("margin-top", topmargin * 0.8 + "px");
-		});
-
-	</script>
+	<!-- Keep the styles in this page: the css folder is not served before sign in (see BrfWebSecurity) -->
 	<style>
+		* {
+			box-sizing: border-box;
+		}
+
 		body {
-			background-image: url("images/bodyBG.jpg");
-			background-size: cover;
-		}
-	</style>
-	<style>
-		/*
- * Specific styles of signin component
- */
-		/*
- * General styles
- */
-
-
-		.card-container.card {
-			max-width: 350px;
-			padding: 40px 40px;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 32px;
+			min-height: 100vh;
+			margin: 0;
+			padding: 24px 9vw;
+			background: #fff;
+			color: #16262b;
+			font: 16px "Segoe UI", Arial, sans-serif;
 		}
 
-		.btn {
-			font-weight: 700;
-			height: 36px;
-			-moz-user-select: none;
-			-webkit-user-select: none;
-			user-select: none;
-			cursor: default;
-		}
-
-		/*
- * Card component
- */
-		.card {
-			background-color: #F7F7F7;
-			/* just in case there no content*/
-			padding: 20px 25px 30px;
-			margin: 0 auto 25px;
-			margin-top: 50px;
-			/* shadows and rounded borders */
-			-moz-border-radius: 2px;
-			-webkit-border-radius: 2px;
-			border-radius: 2px;
-			-moz-box-shadow: 0px 2px 2px rgba(0, 0, 0, 0.3);
-			-webkit-box-shadow: 0px 2px 2px rgba(0, 0, 0, 0.3);
-			box-shadow: 0px 2px 2px rgba(0, 0, 0, 0.3);
-		}
-
-		.profile-img-card {
-			width: 96px;
-			height: 96px;
-			margin: 0 auto 10px;
-			display: block;
-			-moz-border-radius: 50%;
-			-webkit-border-radius: 50%;
-			border-radius: 50%;
-		}
-
-		/*
- * Form styles
- */
-		.profile-name-card {
-			font-size: 16px;
-			font-weight: bold;
-			text-align: center;
-			margin: 10px 0 0;
-			min-height: 1em;
-		}
-
-		.reauth-email {
-			display: block;
-			color: #404040;
-			line-height: 2;
-			margin-bottom: 10px;
-			font-size: 14px;
-			text-align: center;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			-moz-box-sizing: border-box;
-			-webkit-box-sizing: border-box;
-			box-sizing: border-box;
-		}
-
-		.form-signin #inputEmail,
-		.form-signin #inputPassword {
-			direction: ltr;
-			height: 44px;
-			font-size: 16px;
-		}
-
-		.form-signin input[type=email],
-		.form-signin input[type=password],
-		.form-signin input[type=text],
-		.form-signin button {
+		/* The moving ribbons, behind everything */
+		#ribbons {
+			position: fixed;
+			top: 0;
+			left: 0;
+			z-index: -1;
 			width: 100%;
+			height: 100%;
+		}
+
+		/* The space below keeps the text above the ribbons */
+		.brand {
+			margin-bottom: 30vh;
+		}
+
+		.logo {
 			display: block;
-			margin-bottom: 10px;
-			z-index: 1;
-			position: relative;
-			-moz-box-sizing: border-box;
-			-webkit-box-sizing: border-box;
-			box-sizing: border-box;
+			width: min(260px, 32vh);
+			margin-left: -23px;
 		}
 
-		.form-signin .form-control:focus {
-			border-color: rgb(104, 145, 162);
-			outline: 0;
-			-webkit-box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 8px rgb(104, 145, 162);
-			box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 8px rgb(104, 145, 162);
-		}
-
-		.btn.btn-signin {
-			/*background-color: #4d90fe; */
-			background-color: rgb(104, 145, 162);
-			/* background-color: linear-gradient(rgb(104, 145, 162), rgb(12, 97, 33));*/
-			padding: 0px;
+		.name {
+			font-size: min(44px, 7vh);
 			font-weight: 700;
+			line-height: 1.2;
+		}
+
+		.sub,
+		.license {
+			color: #4a5a5e;
+		}
+
+		.sub {
+			font-size: 19px;
+		}
+
+		.license {
+			margin-top: 8px;
 			font-size: 14px;
-			height: 36px;
-			-moz-border-radius: 3px;
-			-webkit-border-radius: 3px;
-			border-radius: 3px;
-			border: none;
-			-o-transition: all 0.218s;
-			-moz-transition: all 0.218s;
-			-webkit-transition: all 0.218s;
-			transition: all 0.218s;
 		}
 
-		.btn.btn-signin:hover,
-		.btn.btn-signin:active,
-		.btn.btn-signin:focus {
-			background-color: rgb(12, 97, 33);
+		.panel {
+			flex: none;
+			width: 420px;
+			padding: 40px;
+			border-radius: 16px;
+			background: #fff;
+			box-shadow: 0 24px 60px rgba(120, 40, 10, .28);
 		}
 
-		.forgot-password {
-			color: rgb(104, 145, 162);
+		h1 {
+			margin: 0;
+			font-size: 30px;
+			line-height: 1.2;
 		}
 
-		.forgot-password:hover,
-		.forgot-password:active,
-		.forgot-password:focus {
-			color: rgb(12, 97, 33);
+		label {
+			display: block;
+			margin: 20px 0 6px;
+			font-weight: 600;
 		}
 
-		;
+		input {
+			width: 100%;
+			height: 48px;
+			padding: 0 14px;
+			border: 1px solid #8fa5a9;
+			border-radius: 8px;
+			background: #fff;
+			color: #16262b;
+			font: inherit;
+		}
+
+		input:focus {
+			border-color: transparent;
+			outline: 3px solid #f58620;
+		}
+
+		button:focus {
+			outline: 3px solid #f58620;
+		}
+
+		.password {
+			position: relative;
+		}
+
+		.password input {
+			padding-right: 72px;
+		}
+
+		/* Edge draws its own show button */
+		.password input::-ms-reveal {
+			display: none;
+		}
+
+		.show {
+			position: absolute;
+			top: 4px;
+			right: 4px;
+			height: 40px;
+			padding: 0 10px;
+			border: 0;
+			border-radius: 6px;
+			background: transparent;
+			color: #00686d;
+			font: inherit;
+			font-size: 14px;
+			font-weight: 600;
+			cursor: pointer;
+		}
+
+		.message {
+			margin: 18px 0 0;
+			padding: 10px 14px;
+			border-radius: 8px;
+			background: #dff3e6;
+			color: #14532d;
+		}
+
+		.message.error {
+			background: #fde4e4;
+			color: #8f1620;
+		}
+
+		.sign-in {
+			width: 100%;
+			height: 48px;
+			margin-top: 26px;
+			border: 0;
+			border-radius: 8px;
+			background: #16262b;
+			color: #fff;
+			font: inherit;
+			font-weight: 600;
+			cursor: pointer;
+		}
+
+		.sign-in:hover {
+			background: #2b4148;
+		}
+
+		@media (max-width: 900px) {
+			body {
+				flex-direction: column;
+				justify-content: flex-start;
+				gap: 20px;
+				padding: 24px;
+			}
+
+			.brand {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				width: 100%;
+				max-width: 420px;
+				margin: 0;
+			}
+
+			.logo {
+				width: 110px;
+				margin-left: -10px;
+			}
+
+			.name {
+				font-size: 26px;
+			}
+
+			.sub {
+				font-size: 16px;
+			}
+
+			.license {
+				margin-top: 4px;
+			}
+
+			.panel {
+				width: 100%;
+				max-width: 420px;
+				padding: 28px 24px;
+			}
+		}
 	</style>
 </head>
 
 <body>
-	<!-- <div class="container-fluid">
-		<div class="row">
-			<div class="col-sm-8"></div>
-			<div class="col-sm-4">
-				<div class="card card-primary login">
-					<img class="card-img-top" th:src=@{/images/Bornfire.png} style="width:130px" alt="Bornfire">
-					
-					<div class="card-body">
+	<canvas id="ribbons" aria-hidden="true"></canvas>
 
-						<form th:action="@{/login}" method="post" name="Login_Form"	class="form-signin">
-							
-							<div class="form-group">
-							<label for="userid">User Id</label>
-							<input type="text" onkeyup="this.value = this.value.toUpperCase();" class="form-control" name="userid"	placeholder="User Id" id="userid" required autofocus />
-							</div>
-							
-							<div class="form-group">
-							<label for="password">Password</label>
-							<input type="password" class="form-control" name="password"	placeholder="Password" id="password" required />
-							</div>
-							<div style="text-align: center; padding-bottom: 10px;">
-							<span style="color: #cd103c;" th:if="${param.error}" th:text="${param.error}" >test</span>
-							<span style="color: #34af32;" th:if="${param.logout}">You have been logged out.</span>
-							</div>
-							<input class="btn btn-lg btn-primary btn-block" type="submit" value="Sign In" />
-							
-						</form>
-					</div>
-				</div>
-			</div>
+	<div class="brand">
+		<img class="logo" th:src="@{/images/Bornfire.png}" alt="Bornfire">
+		<div>
+			<div class="name">BRF Reporting</div>
+			<div class="sub">UAE Central Bank returns</div>
+			<div class="license">License to BOB UAE</div>
 		</div>
-	</div> -->
-	<div class="container login">
-		<div class="card card-container">
-			<img id="profile-img" class="profile-img-card" th:src=@{/images/Bornfire.png} />
+	</div>
 
+	<main class="panel">
+		<form th:action="@{/login}" method="post" name="Login_Form">
+			<h1>Sign in</h1>
+			<p class="message error" role="alert" th:if="${param.error}" th:text="${param.error}"></p>
+			<p class="message" role="status" th:if="${param.logout}">You have been logged out.</p>
 
+			<label for="userid">User ID</label>
+			<input type="text" name="userid" id="userid" autocomplete="username" autocapitalize="characters"
+				spellcheck="false" required autofocus>
 
-			<p id="profile-name" class="profile-name-card">BRF Login</p>
-			<form th:action="@{/login}" method="post" name="Login_Form" class="form-signin">
-				<input type="text" onkeyup="this.value = this.value.toUpperCase();" class="form-control" name="userid"
-					placeholder="User Id" id="userid" required autofocus>
-				<input type="password" class="form-control" name="password" placeholder="Password" id="password"
-					required>
-				<div style="text-align: center; padding-bottom: 10px;">
-					<span style="color: #cd103c;" th:if="${param.error}" th:text="${param.error}">test</span>
-					<span style="color: #34af32;" th:if="${param.logout}">You have been logged out.</span>
-				</div>
-				<button class="btn btn-lg btn-primary btn-block btn-signin" type="submit">Sign in</button>
-				<p class="profile-name-card">License to BOB UAE</p>
-			</form><!-- /form -->
-		</div><!-- /card-container -->
-	</div><!-- /container -->
+			<label for="password">Password</label>
+			<div class="password">
+				<input type="password" name="password" id="password" autocomplete="current-password" required>
+				<button type="button" class="show" id="showPassword" aria-label="Show password">Show</button>
+			</div>
+
+			<button type="submit" class="sign-in">Sign in</button>
+		</form>
+	</main>
+
+	<script>
+		// User IDs are stored in capital letters
+		document.getElementById('userid').addEventListener('input', function () {
+			var caret = this.selectionStart;
+			this.value = this.value.toUpperCase();
+			this.setSelectionRange(caret, caret);
+		});
+
+		document.getElementById('showPassword').addEventListener('click', function () {
+			var password = document.getElementById('password');
+			var show = password.type === 'password';
+			password.type = show ? 'text' : 'password';
+			this.textContent = show ? 'Hide' : 'Show';
+			this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+		});
+
+		// The ribbons use the colours of the Bornfire logo. top and thick are parts of the screen height
+		var RIBBONS = [
+			{ color: '#f58620', top: .79, thick: .17, shift: 2.1 },
+			{ color: '#ef4136', top: .95, thick: .17, shift: 1.1 },
+			{ color: '#58595b', top: 1.09, thick: .10, shift: 0 }
+		];
+
+		function drawRibbons(time) {
+			var canvas = document.getElementById('ribbons');
+			var width = window.innerWidth;
+			var height = window.innerHeight;
+			var scale = window.devicePixelRatio || 1;
+			var rise = .74 * Math.min(1, width / 1100);
+
+			canvas.width = width * scale;
+			canvas.height = height * scale;
+			var pen = canvas.getContext('2d');
+			pen.scale(scale, scale);
+
+			RIBBONS.forEach(function (ribbon) {
+				function edge(x, below) {
+					var part = x / width;
+					return height * (ribbon.top + below - part * part * rise
+						+ Math.sin(part * 5 + time * .0007 + ribbon.shift) * .045
+						+ Math.sin(part * 2.3 - time * .0005 + ribbon.shift) * .03);
+				}
+
+				pen.fillStyle = ribbon.color;
+				pen.beginPath();
+				for (var x = -12; x <= width + 12; x += 12) {
+					pen.lineTo(x, edge(x, 0));
+				}
+				for (x = width + 12; x >= -12; x -= 12) {
+					var part = Math.min(1, Math.max(0, x / width));
+					pen.lineTo(x, edge(x, ribbon.thick * (.35 + .9 * Math.sin(part * 2.6 + .25))));
+				}
+				pen.fill();
+			});
+		}
+
+		// People who turn animations off in their system see still ribbons
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			drawRibbons(0);
+			window.addEventListener('resize', function () {
+				drawRibbons(0);
+			});
+		} else {
+			requestAnimationFrame(function move(time) {
+				drawRibbons(time);
+				requestAnimationFrame(move);
+			});
+		}
+	</script>
 </body>
 
 </html>
