@@ -386,14 +386,18 @@ label.error {
 			    		<i class="fa fa-arrow-left"></i>
 					</div>
 			        <!-- Title -->
-			        <h5 style="font-family: arial; font-size: 20px; padding-top:10px; font-weight: bold; color: white;">BRF Report Validations</h5>
+			        <h5 th:text="${reportlist1.rptCode + ' validations'}">BRF Report Validations</h5>
    				 </div>
 
 			    <div class="custom-tab-btn-group nav-buttons" style="display: flex; color: white; align-items: center;">
 		
-			        <!-- Buttons -->
+			        <span class="white-text">Report Date:
+		            <span th:text="${param.todate != null ? param.todate[0] : #dates.format(reportlist1.endDate, 'dd/MM/yyyy')}"></span>
+		        </span>
+
+		        <!-- Buttons -->
 			    
-			        <button type="button" class="custom-tab-btn" id="custom-tab-btnSummary" th:attr="data-rptcode=${reportlist1.rptCode},data-fromdate=${#dates.format(reportlist1.startDate, 'dd/MM/yyyy')},data-todate=${#dates.format(reportlist1.endDate, 'dd/MM/yyyy')}"
+			        <button type="button" class="custom-tab-btn" id="custom-tab-btnSummary" style="margin-left: 0;" th:attr="data-rptcode=${reportlist1.rptCode},data-fromdate=${#dates.format(reportlist1.startDate, 'dd/MM/yyyy')},data-todate=${param.todate != null ? param.todate[0] : #dates.format(reportlist1.endDate, 'dd/MM/yyyy')}"
 								onclick="getReport(this);">Report</button>    
 			    </div>
 			</div>

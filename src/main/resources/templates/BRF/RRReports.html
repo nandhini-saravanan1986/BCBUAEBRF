@@ -306,32 +306,81 @@ label.error {
   
   <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const statusCells = document.querySelectorAll(".rpt-status");
-
-    statusCells.forEach(cell => {
+    document.querySelectorAll(".rpt-status").forEach(cell => {
         const rptCode = cell.getAttribute("data-rptcode");
+        const chip = cell.querySelector(".brf-chip");
 
-        fetch('checkDomainFlag?rptcode=' + rptCode)
+        fetch('checkDomainFlag?rptcode=' + encodeURIComponent(rptCode))
             .then(response => response.text())
             .then(result => {
                 if (result === 'ENABLED') {
-                    cell.textContent = 'Enabled';
-                    cell.style.color = 'green';
+                    chip.textContent = 'Enabled';
+                    chip.classList.add('on');
+                    cell.closest('tr').querySelectorAll('.brf-actions button').forEach(button => button.disabled = !button.getAttribute('data-todate'));
                 } else if (result === 'DISABLED') {
-                    cell.textContent = 'Disabled';
-                    cell.style.color = 'red';
+                    chip.textContent = 'Disabled';
+                    chip.classList.add('off');
                 } else {
-                    cell.textContent = 'Unknown';
-                    cell.style.color = 'gray';
+                    chip.textContent = 'Unknown';
                 }
             })
             .catch(error => {
                 console.error('Error fetching status for', rptCode, error);
-                cell.textContent = 'Error';
-                cell.style.color = 'orange';
+                chip.textContent = 'Error';
             });
     });
+
+    document.getElementById('listSearch').addEventListener('input', function () {
+        $('#BRFvalidation').DataTable().search(this.value).draw();
+    });
 });
+
+function downloadReport(button) {
+    const reportid = button.getAttribute('data-rptcode');
+    // A report is available only for its last generated date
+    const todate = button.getAttribute('data-todate');
+    // BRF16_1 is the only template kept as .xlsx
+    const filename = reportid + (reportid === 'BRF16_1' ? '.xlsx' : '.xls');
+
+    const icon = button.querySelector('i');
+
+    // Progress is shown on the button, because the loader dialog can stay open after a download
+    button.disabled = true;
+    icon.className = 'fas fa-spinner fa-spin';
+    $.ajax({
+        url: 'Reports/downloadExcel',
+        type: 'GET',
+        data: { reportid: reportid, asondate: todate, fromdate: button.getAttribute('data-fromdate'), todate: todate, currency: '', type: 'BRF', filename: filename },
+        xhrFields: { responseType: 'blob' },
+        success: function (data) {
+            if (!data || data.size <= 100) {
+                listMessage('No data for ' + reportid + ' on ' + todate + '.');
+                return;
+            }
+            const url = window.URL.createObjectURL(data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+            listMessage(filename + ' downloaded for ' + todate + '.');
+        },
+        error: function () {
+            listMessage(reportid + ' could not be downloaded. Please try again.');
+        },
+        complete: function () {
+            button.disabled = false;
+            icon.className = 'fa fa-download';
+        }
+    });
+}
+
+function listMessage(text) {
+    document.getElementById('alertMessage').textContent = text;
+    showAlert();
+}
 
 
 
@@ -350,7 +399,7 @@ function getVali(a) {
         	
         	if (response === 'ENABLED') {
         			$("#loader").modal("hide");
-	                location.href = 'BRFValidations?rptcode=' + reportid + '&todate=' + todate;
+	                location.href = 'BRFValidations?rptcode=' + encodeURIComponent(reportid) + '&todate=' + encodeURIComponent(todate);
 	            } else if (response === 'DISABLED') {
 	                alert('This report is disabled.');
 	            } else {
@@ -394,23 +443,26 @@ function getVali(a) {
 					        <h5 style="font-family: arial; font-size: 20px; padding-top:10px; font-weight: bold; color: white;" th:text="${menu}"></h5>
 		   				 </div>
 
+					    <div class="custom-tab-btn-group" style="display: flex; align-items: center;">
+					        <input type="search" id="listSearch" class="brf-input" placeholder="Find a report" aria-label="Find a report">
+					    </div>
 					</div>					
 				
 			
 
 			<div class="row">
 				<div class="col-sm-12">
-					<div class="table-container" style="max-height: 620px; ">
-						<table class="table table-striped table-bordered table-hover"
+					<div class="table-container">
+						<table class="table brf-list"
 							id="BRFvalidation">
 							<thead style="background-color:#e9ecf0; font-family: Arial;">
 								<tr>									
 										<th>Report Code</th>
 										<th>Report Name</th>
-										<th>Start Date</th>
-										<th>End Date</th>
+										<th>Last Report Generated Date</th>
 										<th>Domain</th>
 										<th>Status</th>
+										<th>Actions</th>
 									</tr>
 							</thead>
 							<tbody style="font-family: Arial;">
@@ -419,16 +471,23 @@ function getVali(a) {
 									th:attr="data-cust_id=${userProfile.srlNo}"
 									th:id="${userProfile.srlNo}" class="userlist">
 								
-									<td class="underline" style="color: #08a6f1;" onclick="getVali(this);"
-										th:attr="data-rptcode=${userProfile.rptCode},
-											data-fromdate=${#dates.format(userProfile.startDate, 'dd/MM/yyyy')},
-											data-todate=${#dates.format(userProfile.endDate, 'dd/MM/yyyy')}"
-										th:text="${userProfile.rptCode}"></td>
+									<td class="brf-code" th:text="${userProfile.rptCode}"></td>
 									<td th:text="${userProfile.rptDescription}"></td>
-									<td th:text="${#dates.format(userProfile.startDate, 'dd/MM/yyyy')}"></td>
 									<td th:text="${#dates.format(userProfile.endDate, 'dd/MM/yyyy')}"></td>
 									<td th:text="${userProfile.domainId}"></td>
-									<td class="rpt-status" th:attr="data-rptcode=${userProfile.rptCode}">Loading...</td>
+									<td class="rpt-status" th:attr="data-rptcode=${userProfile.rptCode}"><span class="brf-chip">Loading...</span></td>
+									<td>
+										<div class="brf-actions">
+											<button type="button" class="custom-tab-btn brf-open" disabled onclick="getVali(this);"
+												th:attr="data-rptcode=${userProfile.rptCode},
+													data-todate=${#dates.format(userProfile.endDate, 'dd/MM/yyyy')}">Open</button>
+											<button type="button" class="custom-tab-btn" disabled onclick="downloadReport(this);" title="Download Excel"
+												th:attr="data-rptcode=${userProfile.rptCode},
+													data-fromdate=${#dates.format(userProfile.startDate, 'dd/MM/yyyy')},
+													data-todate=${#dates.format(userProfile.endDate, 'dd/MM/yyyy')},
+													aria-label=${'Download ' + userProfile.rptCode}"><i class="fa fa-download"></i></button>
+										</div>
+									</td>
 								</tr>
 								
 								
@@ -497,7 +556,7 @@ function getVali(a) {
     "pageLength": 20,
       "paging": true,
       "info": false,       // turn off "Showing x of y"
-      "searching": false,  // turn off search
+      "dom": "tp",         // the search box is in the title bar
       "ordering": false,   // turn off ordering
       "lengthChange": false // hide "Show x entries"
     });

@@ -1,0 +1,816 @@
+/*
+ * Shared look for every BRF page. Loaded by HeaderMenu.html, so a change here reaches all pages.
+ *
+ * The pages carry their own older <style> blocks and inline colours. "html body" and !important
+ * are used here only to win over those; drop them as the old styles are removed from the pages.
+ */
+:root {
+	--brf-accent: #00686d;
+	--brf-accent-dark: #004f53;
+	--brf-side: #12333a;
+	--brf-ink: #16262b;
+	--brf-mute: #56666c;
+	--brf-line: #d3dde0;
+	--brf-field: #a9bbbf;
+	--brf-section: #dcebec;
+	--brf-subtotal: #f0f6f6;
+	--brf-blocked: #c3cdd0;
+	--brf-side-width: 232px;
+}
+
+/* ---------- Page ---------- */
+html body {
+	display: block;
+	margin: 0;
+	padding-left: var(--brf-side-width);
+	min-height: 100vh;
+	overflow-x: hidden;
+	overflow-y: auto;
+	background: #fff;
+	color: var(--brf-ink);
+	font-family: "Segoe UI", Arial, sans-serif;
+	font-size: 15px;
+}
+
+html.brf-side-closed body {
+	padding-left: 56px;
+}
+
+/* Bootstrap pads the body when a dialog opens; that must not remove the space for the menu */
+html body.modal-open {
+	padding-left: var(--brf-side-width) !important;
+}
+
+html.brf-side-closed body.modal-open {
+	padding-left: 56px !important;
+}
+
+html body > .container-fluid {
+	padding: 0 !important;
+}
+
+html body > .container-fluid > .row {
+	margin: 0;
+}
+
+/* The old header coloured every "div span"; the pages still contain such a rule in white */
+html body div span {
+	color: inherit !important;
+}
+
+html body label {
+	color: var(--brf-ink);
+	font-weight: 600;
+	text-align: left;
+}
+
+html body a {
+	text-decoration: none;
+}
+
+/* ---------- Side menu ---------- */
+.brf-side {
+	position: fixed;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 1030;
+	width: var(--brf-side-width);
+	display: flex;
+	flex-direction: column;
+	background: var(--brf-side);
+	color: #fff;
+}
+
+.brf-side-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 14px 8px 10px 20px;
+}
+
+/* The logo has dark grey lettering, so it needs a white background */
+.brf-side-logo {
+	width: 84px;
+	height: 84px;
+	border-radius: 10px;
+	background: #fff;
+}
+
+.brf-side-title {
+	order: 1;
+	width: 100%;
+}
+
+.brf-side-name {
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.brf-side-sub {
+	font-size: 13px;
+	color: #a9c3c7;
+}
+
+.brf-side-toggle {
+	flex: none;
+	width: 40px;
+	height: 40px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: #fff;
+	font-size: 17px;
+	cursor: pointer;
+}
+
+.brf-side-toggle:hover {
+	background: rgba(255, 255, 255, .12);
+}
+
+.brf-nav {
+	flex: 1;
+	overflow-y: auto;
+	padding: 4px 12px 16px;
+}
+
+.brf-nav a,
+.brf-nav summary {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 40px;
+	padding: 0 12px;
+	border-radius: 8px;
+	color: #d3e1e3;
+	font-size: 15px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.brf-nav summary::-webkit-details-marker {
+	display: none;
+}
+
+.brf-nav summary::after {
+	content: "";
+	width: 7px;
+	height: 7px;
+	margin-left: auto;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(-45deg);
+}
+
+.brf-nav details[open] > summary {
+	background: rgba(255, 255, 255, .09);
+	color: #fff;
+}
+
+.brf-nav a:hover,
+.brf-nav summary:hover {
+	background: rgba(255, 255, 255, .09);
+	color: #fff;
+}
+
+.brf-nav a.active,
+.brf-nav summary.active {
+	background: #00777c;
+	color: #fff;
+	font-weight: 700;
+}
+
+.brf-nav i {
+	width: 18px;
+	text-align: center;
+}
+
+/* The links of a menu, in a panel beside the side menu. The script in HeaderMenu sets left and top */
+.brf-menu {
+	position: fixed;
+	min-width: 210px;
+	max-height: calc(100vh - 16px);
+	overflow-y: auto;
+	padding: 8px;
+	border-radius: 0 10px 10px 0;
+	background: var(--brf-side);
+	box-shadow: 6px 6px 18px rgba(0, 0, 0, .28);
+}
+
+.brf-menu-heading {
+	padding: 10px 12px 4px;
+	font-size: 13px;
+	color: #a9c3c7;
+}
+
+.brf-side-user {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 12px 12px 12px 20px;
+	border-top: 1px solid rgba(255, 255, 255, .16);
+	font-size: 14px;
+}
+
+.brf-side-user form {
+	margin: 0;
+}
+
+.brf-side-user button {
+	min-height: 36px;
+	padding: 0 12px;
+	border: 1px solid #7fa1a6;
+	border-radius: 8px;
+	background: transparent;
+	color: #fff;
+	cursor: pointer;
+}
+
+.brf-side-user button:hover {
+	background: rgba(255, 255, 255, .12);
+}
+
+html.brf-side-closed .brf-side {
+	width: 56px;
+}
+
+html.brf-side-closed .brf-side-top {
+	padding: 14px 8px;
+}
+
+html.brf-side-closed .brf-side-logo {
+	width: 40px;
+	height: 40px;
+	border-radius: 6px;
+}
+
+html.brf-side-closed .brf-side-title,
+html.brf-side-closed .brf-nav,
+html.brf-side-closed .brf-side-user {
+	display: none;
+}
+
+.brf-side a:focus-visible,
+.brf-side button:focus-visible,
+.brf-side summary:focus-visible {
+	outline: 3px solid #f2a33a;
+	outline-offset: -3px;
+}
+
+/* ---------- Card and title bar ---------- */
+html body .card,
+html body .dashboard-card {
+	border: 0;
+	border-radius: 0;
+	background: #fff;
+	box-shadow: none;
+}
+
+html body > .container-fluid > .row > .card {
+	flex: 1 1 100%;
+	min-width: 0;
+	max-width: 100%;
+	padding: 18px 24px 24px;
+}
+
+html body .container-fluid > .row > .col-sm-12,
+html body .container-fluid > .col-sm-12 {
+	padding: 18px 24px;
+}
+
+html body .container-fluid .col-sm-12 > .card,
+html body .container-fluid .col-sm-12 > div > .card {
+	margin: 0 !important;
+}
+
+html body .card-header > .float-left {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+html body .card-header,
+html body .dashboard-card > .card-header {
+	flex-wrap: wrap;
+	gap: 10px;
+	padding: 0 0 14px !important;
+	border: 0;
+	background: #fff !important;
+	color: var(--brf-ink) !important;
+}
+
+html body .dashboard-card {
+	padding: 18px 24px;
+}
+
+html body .card-header h3,
+html body .card-header h4,
+html body .card-header h5,
+html body .card-header h6 {
+	margin: 0;
+	padding: 0 !important;
+	color: var(--brf-ink) !important;
+	font-family: inherit !important;
+	font-size: 23px !important;
+	font-weight: 700 !important;
+	line-height: 1.25;
+}
+
+html body .card-body {
+	background: #fff !important;
+}
+
+html body .card-footer {
+	border-top: 1px solid var(--brf-line);
+	background: #fff !important;
+}
+
+html body .left-arrow-circle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 40px;
+	height: 40px;
+	border: 1px solid var(--brf-field);
+	border-radius: 8px;
+	background: #fff;
+	cursor: pointer;
+}
+
+html body .left-arrow-circle i,
+html body .left-arrow-circle:hover i {
+	color: var(--brf-accent);
+}
+
+html body .left-arrow-circle:hover {
+	border: 1px solid var(--brf-accent);
+	background: var(--brf-section);
+	transform: none;
+}
+
+/* "Report Date: ..." is forced to white inline on the report pages, so it sits on the accent colour */
+html body .white-text {
+	padding: 7px 14px;
+	border-radius: 8px;
+	background: var(--brf-accent);
+	font-size: 15px !important;
+	margin-right: 0 !important;
+}
+
+/* ---------- Buttons and fields ---------- */
+html body .custom-tab-btn-group {
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+html body .custom-tab-btn {
+	min-height: 40px;
+	margin: 0;
+	padding: 0 16px;
+	border: 1px solid var(--brf-field);
+	border-radius: 8px;
+	background: #fff;
+	color: var(--brf-ink);
+	font-size: 15px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+html body .custom-tab-btn:hover {
+	border: 1px solid var(--brf-accent);
+	background: var(--brf-section);
+	color: var(--brf-ink);
+}
+
+html body .custom-tab-btn.active,
+html body .custom-tab-btn.brf-primary,
+html body .custom-tab-btn.yes-btn,
+html body #custom-tab-btnAdd,
+html body #confirmYes {
+	border: 1px solid var(--brf-accent) !important;
+	border-radius: 8px !important;
+	background: var(--brf-accent) !important;
+	color: #fff !important;
+}
+
+html body .custom-tab-btn.active:hover,
+html body .custom-tab-btn.brf-primary:hover,
+html body .custom-tab-btn.yes-btn:hover,
+html body #custom-tab-btnAdd:hover,
+html body #confirmYes:hover {
+	background: var(--brf-accent-dark) !important;
+}
+
+html body .custom-tab-btn.cancel-btn {
+	border: 1px solid var(--brf-field) !important;
+	border-radius: 8px !important;
+}
+
+html body .custom-tab-btn:disabled {
+	opacity: .5;
+	cursor: not-allowed;
+}
+
+html body .btn-primary {
+	padding: 5px 14px;
+	border: 1px solid var(--brf-accent) !important;
+	border-radius: 8px;
+	background-color: var(--brf-accent) !important;
+	color: #fff !important;
+}
+
+html body .btn-primary:hover {
+	background-color: var(--brf-accent-dark) !important;
+}
+
+html body button:focus-visible,
+html body input:focus-visible,
+html body select:focus-visible,
+html body .brf-tab:focus-visible {
+	outline: 3px solid #f2a33a;
+	outline-offset: 1px;
+}
+
+.brf-date {
+	color: var(--brf-ink);
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	white-space: nowrap;
+}
+
+html body .brf-input {
+	min-height: 40px;
+	padding: 0 12px;
+	border: 1px solid var(--brf-field);
+	border-radius: 8px;
+	background: #fff;
+	color: var(--brf-ink);
+	font-size: 15px;
+	font-weight: 400;
+}
+
+/* ---------- Tabs (Summary / Details / Validations) ---------- */
+.brf-tabs {
+	display: flex;
+	gap: 24px;
+	margin-bottom: 14px;
+	border-bottom: 1px solid var(--brf-line);
+}
+
+.brf-tab {
+	min-height: 40px;
+	padding: 0 2px;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	background: none;
+	color: var(--brf-mute);
+	font-size: 15px;
+	cursor: pointer;
+}
+
+.brf-tab:hover {
+	color: var(--brf-ink);
+}
+
+.brf-tab.active {
+	border-bottom-color: var(--brf-accent);
+	color: var(--brf-ink);
+	font-weight: 700;
+}
+
+/* ---------- Tables on every page ---------- */
+html body .row > .col-sm-12 {
+	min-width: 0;
+}
+
+html body .card > .row,
+html body .card > div > .row {
+	margin: 0;
+}
+
+html body .card > .row > .col-sm-12,
+html body .card > div > .row > .col-sm-12 {
+	padding: 0;
+}
+
+html body .table {
+	color: var(--brf-ink);
+	font-family: inherit !important;
+	font-size: 14px;
+}
+
+html body .table > thead,
+html body .table > tbody {
+	font-family: inherit !important;
+}
+
+html body .table > thead,
+html body .table > thead > tr {
+	background-color: var(--brf-section) !important;
+}
+
+html body .table > thead > tr > th {
+	background-color: var(--brf-section) !important;
+	color: var(--brf-ink) !important;
+	border-color: var(--brf-line) !important;
+	font-family: inherit !important;
+	font-size: 14px !important;
+	font-weight: 600;
+}
+
+html body .table > tbody > tr > td,
+html body .table > tbody > tr > th {
+	border-color: var(--brf-line) !important;
+	font-family: inherit;
+	font-size: 14px;
+	vertical-align: middle;
+}
+
+html body .dataTables_wrapper .dataTables_paginate .paginate_button {
+	border-color: var(--brf-field);
+	color: var(--brf-accent) !important;
+}
+
+html body .page-item.active .page-link {
+	border-color: var(--brf-accent) !important;
+	background-color: var(--brf-accent) !important;
+	color: #fff !important;
+}
+
+/* Report grids still on the old markup: calmer greys until they move to .brf-grid */
+html body #reports:not(.brf-grid) tbody td[style*="b3b6b9"],
+html body #reports:not(.brf-grid) tbody th[style*="b3b6b9"] {
+	background-color: var(--brf-subtotal) !important;
+}
+
+html body #reports:not(.brf-grid) tbody td[style*="b3b6b9"]:empty {
+	background-color: var(--brf-blocked) !important;
+}
+
+html body #reports:not(.brf-grid) tbody td[onclick] {
+	color: var(--brf-accent);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+/* ---------- Report list ---------- */
+html body .brf-list td,
+html body .brf-list th {
+	padding: 7px 12px !important;
+	border-width: 0 0 1px !important;
+	white-space: normal;
+}
+
+html body .brf-list tbody tr > td {
+	background: #fff !important;
+	box-shadow: none !important;
+}
+
+html body .brf-list tbody tr:hover > td {
+	background: var(--brf-subtotal) !important;
+}
+
+.brf-list .brf-code {
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.brf-actions {
+	display: flex;
+	gap: 8px;
+}
+
+.brf-chip {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: #eceff2;
+	color: #59616b;
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.brf-chip.on {
+	background: #e3f4ea;
+	color: #0b6b3a;
+}
+
+.brf-chip.off {
+	background: #fbe6e4;
+	color: #a1241a;
+}
+
+/* ---------- Report grid: add class "brf-grid" to a report table (see brf-grid.js) ---------- */
+html body .brf-grid-box {
+	max-height: calc(100vh - 170px);
+	min-height: 320px;
+	overflow: auto;
+	border: 1px solid var(--brf-line) !important;
+	border-radius: 0;
+}
+
+html body .brf-grid {
+	margin: 0;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+html body .brf-grid > thead {
+	position: sticky;
+	top: 0;
+	z-index: 6;
+}
+
+html body .brf-grid > thead > tr,
+html body .brf-grid > thead > tr > th {
+	position: static !important;
+}
+
+html body .brf-grid > thead > tr > th {
+	padding: 5px 9px;
+	border-width: 0 1px 1px 0 !important;
+	border-color: #4b6b71 !important;
+	background-color: #24464c !important;
+	color: #fff !important;
+	font-size: 13px !important;
+	text-align: center;
+	vertical-align: middle;
+}
+
+html body .brf-grid > tbody > tr > td,
+html body .brf-grid > tbody > tr > th {
+	padding: 5px 9px;
+	border: solid var(--brf-line) !important;
+	border-width: 0 1px 1px 0 !important;
+	background-color: #fff !important;
+	font-size: 13px;
+	font-weight: 400;
+	white-space: nowrap;
+}
+
+html body .brf-grid > tbody > tr > td:nth-child(3),
+html body .brf-grid > tbody > tr > th:nth-child(3) {
+	min-width: 330px;
+	white-space: normal;
+}
+
+html body .brf-grid > tbody > tr > td:first-child {
+	color: var(--brf-mute);
+}
+
+html body .brf-grid > tbody > tr > td[onclick] {
+	color: var(--brf-accent);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+html body .brf-grid > tbody > tr > td[onclick]:hover {
+	background-color: var(--brf-section) !important;
+}
+
+html body .brf-grid > tbody > tr > td.brf-zero {
+	color: #6b787d;
+	font-weight: 400;
+}
+
+html body .brf-grid > tbody > tr > .brf-calc {
+	background-color: var(--brf-subtotal) !important;
+	font-weight: 600;
+}
+
+html body .brf-grid > tbody > tr.brf-section > td,
+html body .brf-grid > tbody > tr.brf-section > th {
+	background-color: var(--brf-section) !important;
+	font-weight: 600;
+}
+
+/* Cells the Central Bank form does not allow a value in */
+html body .brf-grid > tbody > tr > td.brf-blocked {
+	background-color: var(--brf-blocked) !important;
+}
+
+html body .brf-grid > tbody > tr.brf-total > td,
+html body .brf-grid > tbody > tr.brf-total > th {
+	background-color: var(--brf-accent) !important;
+	color: #fff !important;
+	font-weight: 700;
+}
+
+.brf-fold {
+	width: 22px;
+	height: 22px;
+	margin: 0 4px 0 -4px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: inherit;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.brf-fold::before {
+	content: "";
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.brf-fold[aria-expanded="false"]::before {
+	transform: rotate(-45deg);
+}
+
+.brf-empty {
+	padding: 48px 16px;
+	border: 1px solid var(--brf-line);
+	color: var(--brf-mute);
+	text-align: center;
+}
+
+/* ---------- Dialogs and messages ---------- */
+html body .modal-content {
+	overflow: hidden;
+	border-radius: 10px;
+}
+
+html body .menu-title-header {
+	background: var(--brf-side) !important;
+	padding: 12px 16px !important;
+	border-radius: 0 !important;
+}
+
+html body .menu-title-header .modal-title {
+	background: transparent;
+	color: #fff !important;
+	font-weight: 600;
+}
+
+html body .modal-header {
+	background: var(--brf-side);
+	color: #fff;
+}
+
+html body .modal-header .modal-title {
+	background: transparent;
+	color: #fff;
+}
+
+.custom-alert {
+	position: fixed;
+	top: 20px;
+	right: 20px;
+	z-index: 9999;
+	min-width: 250px;
+	max-width: 320px;
+	padding: 12px 16px;
+	border-radius: 8px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, .2);
+	font-size: 14px;
+}
+
+.custom-alert p {
+	margin: 0;
+}
+
+.custom-alert .close {
+	float: right;
+	border: 0;
+	background: none;
+	font-size: 18px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+/* ---------- Small screens: the open menu covers the page instead of pushing it ---------- */
+@media (max-width: 900px) {
+	html body,
+	html body.modal-open {
+		padding-left: 56px !important;
+	}
+
+	html body > .container-fluid > .row > .card {
+		padding: 14px;
+	}
+}
+
+@media print {
+	.brf-side {
+		display: none;
+	}
+
+	html body {
+		padding-left: 0 !important;
+	}
+}
