@@ -102,8 +102,8 @@
 		}
 
 		input:focus {
-			border-color: transparent;
-			outline: 3px solid #f58620;
+			border-color: #00686d;
+			outline: 1px solid #00686d;
 		}
 
 		button:focus {
@@ -158,7 +158,7 @@
 			margin-top: 26px;
 			border: 0;
 			border-radius: 8px;
-			background: #16262b;
+			background: #00686d;
 			color: #fff;
 			font: inherit;
 			font-weight: 600;
@@ -166,7 +166,7 @@
 		}
 
 		.sign-in:hover {
-			background: #2b4148;
+			background: #00565a;
 		}
 
 		@media (max-width: 900px) {
@@ -260,11 +260,11 @@
 			this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 		});
 
-		// The ribbons use the colours of the Bornfire logo. top and thick are parts of the screen height
+		// Orange and red from the Bornfire logo, green from the side menu of the app. top and thick are parts of the screen height
 		var RIBBONS = [
 			{ color: '#f58620', top: .79, thick: .17, shift: 2.1 },
 			{ color: '#ef4136', top: .95, thick: .17, shift: 1.1 },
-			{ color: '#58595b', top: 1.09, thick: .10, shift: 0 }
+			{ color: '#12333a', top: 1.09, thick: 1.5, shift: 0 }
 		];
 
 		function drawRibbons(time) {
