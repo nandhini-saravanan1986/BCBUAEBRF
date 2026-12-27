@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+
+<!-- Shown by Spring for every error of a page. The values come from ErrorPageAttributes.java -->
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>BRF</title>
+
+	<!-- Keep the styles in this page: the css folder is not served before sign in (see BrfWebSecurity) -->
+	<style>
+		* {
+			box-sizing: border-box;
+		}
+
+		body {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 4vh;
+			min-height: 100vh;
+			margin: 0;
+			padding: 24px 0;
+			background: #fff;
+			color: #16262b;
+			font: 16px "Segoe UI", Arial, sans-serif;
+		}
+
+		.sheet,
+		.message {
+			width: min(1080px, 92vw);
+		}
+
+		/* The report sheet; its coloured cells write the error code */
+		.sheet {
+			display: grid;
+			grid-template-columns: repeat(27, 1fr);
+			border: solid #d3dde0;
+			border-width: 1px 0 0 1px;
+		}
+
+		.sheet i {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			height: min(38px, 5.6vh);
+			overflow: hidden;
+			border: solid #d3dde0;
+			border-width: 0 1px 1px 0;
+			color: #3f5055;
+			font-size: 12px;
+			font-style: normal;
+			font-weight: 600;
+		}
+
+		.sheet .head {
+			background: #dcebec;
+		}
+
+		.sheet .green {
+			background: #00686d;
+		}
+
+		.sheet .orange {
+			background: #f58620;
+		}
+
+		.sheet .red {
+			background: #ef4136;
+		}
+
+		.message {
+			display: flex;
+			align-items: center;
+			gap: 44px;
+		}
+
+		.logo {
+			flex: none;
+			width: 190px;
+		}
+
+		h1 {
+			margin: 0;
+			font-size: 30px;
+			line-height: 1.2;
+		}
+
+		p {
+			max-width: 560px;
+			margin: 12px 0 0;
+			color: #3f5055;
+			font-size: 18px;
+			line-height: 1.5;
+		}
+
+		.number {
+			margin-top: 8px;
+			font-size: 16px;
+		}
+
+		.buttons {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 12px;
+			margin-top: 22px;
+		}
+
+		.buttons a,
+		.buttons button {
+			height: 46px;
+			padding: 0 24px;
+			border: 1px solid #a9bbbf;
+			border-radius: 8px;
+			background: #fff;
+			color: #16262b;
+			font: inherit;
+			font-weight: 600;
+			line-height: 44px;
+			text-decoration: none;
+			cursor: pointer;
+		}
+
+		.buttons button:hover {
+			background: #f0f6f6;
+		}
+
+		.buttons a {
+			border-color: #00686d;
+			background: #00686d;
+			color: #fff;
+		}
+
+		.buttons a:hover {
+			background: #00565a;
+		}
+
+		.buttons a:focus,
+		.buttons button:focus {
+			outline: 3px solid #f58620;
+		}
+
+		@media (max-width: 800px) {
+			.sheet i {
+				height: 3.4vw;
+				font-size: 0;
+			}
+
+			.message {
+				flex-direction: column;
+				align-items: flex-start;
+				gap: 12px;
+			}
+
+			.logo {
+				width: 120px;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<div class="sheet" aria-hidden="true" th:attr="data-text=${noData} ? 'NO DATA' : ${status}"></div>
+
+	<main class="message">
+		<img class="logo" th:src="@{/images/Bornfire.png}" alt="Bornfire">
+		<div>
+			<th:block th:if="${noData}">
+				<h1>No data found</h1>
+				<p th:text="${reason}"></p>
+			</th:block>
+			<th:block th:unless="${noData}" th:switch="${status}">
+				<th:block th:case="404">
+					<h1>Page not found</h1>
+					<p th:text="${reason} ?: 'This page is not in the application. Check the address, or go back and try again.'"></p>
+				</th:block>
+				<th:block th:case="403">
+					<h1>You do not have access</h1>
+					<p>Your user ID cannot open this page. Ask your administrator if you need it.</p>
+				</th:block>
+				<th:block th:case="*">
+					<th:block th:if="${status &lt; 500}">
+						<h1>This page cannot be opened</h1>
+						<p>The address is not complete or not correct. Open the page again from the menu.</p>
+					</th:block>
+					<th:block th:unless="${status &lt; 500}">
+						<h1>Something went wrong</h1>
+						<p>The page could not be opened. Try again. If it happens again, give the error number to your support team.</p>
+						<p class="number">Error number: <strong th:text="${errorNumber}"></strong></p>
+					</th:block>
+				</th:block>
+			</th:block>
+
+			<div class="buttons">
+				<a th:href="@{/Dashboard}">Go to Home</a>
+				<button type="button" id="back" hidden>Go back</button>
+			</div>
+		</div>
+	</main>
+
+	<script>
+		// Each character is 5 lines of cells, 1 = coloured
+		var SHAPES = {
+			'0': '111 101 101 101 111', '1': '010 110 010 010 111', '2': '111 001 111 100 111', '3': '111 001 111 001 111',
+			'4': '101 101 111 001 001', '5': '111 100 111 001 111', '6': '111 100 111 101 111', '7': '111 001 001 001 001',
+			'8': '111 101 111 101 111', '9': '111 101 111 001 111', 'N': '1001 1101 1011 1001 1001', 'O': '111 101 101 101 111',
+			'D': '110 101 101 101 110', 'A': '010 101 111 101 101', 'T': '111 010 010 010 010', ' ': '0 0 0 0 0'
+		};
+		var COLORS = ['green', 'orange', 'red'];
+
+		(function () {
+			var sheet = document.querySelector('.sheet');
+			var lines = ['', '', '', '', ''];
+			sheet.getAttribute('data-text').split('').forEach(function (letter, index) {
+				SHAPES[letter].split(' ').forEach(function (cells, line) {
+					// 1, 2, 3 = green, orange, red. A space is one cell wide, with no extra gap
+					lines[line] += cells.replace(/1/g, index % 3 + 1) + (letter === ' ' ? '' : '0');
+				});
+			});
+			var left = 1 + Math.floor((27 - lines[0].length) / 2);
+
+			for (var row = 0; row < 8; row++) {
+				for (var column = 0; column < 27; column++) {
+					var cell = document.createElement('i');
+					if (row === 0 || column === 0) {
+						cell.className = 'head';
+						cell.textContent = row ? row : column ? String.fromCharCode(64 + column) : '';
+					} else {
+						cell.className = COLORS[((lines[row - 2] || '')[column - left] || 0) - 1] || '';
+					}
+					sheet.appendChild(cell);
+				}
+			}
+
+			var back = document.getElementById('back');
+			back.hidden = history.length < 2;
+			back.addEventListener('click', function () {
+				history.back();
+			});
+		})();
+	</script>
+</body>
+
+</html>

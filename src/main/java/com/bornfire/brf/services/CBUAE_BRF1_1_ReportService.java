@@ -4992,8 +4992,7 @@ public class CBUAE_BRF1_1_ReportService {
 			return bos.toByteArray();
 
 		} catch (Exception e) {
-			logger.error("Error generating BRF1_1 Excel", e);
-			return new byte[0];
+			throw new IllegalStateException("Error generating BRF1_1 Excel", e);
 		}
 	}
 

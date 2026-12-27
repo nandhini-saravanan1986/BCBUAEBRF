@@ -2,6 +2,7 @@ package com.bornfire.brf.services;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -23,6 +24,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 @Component
@@ -575,401 +577,211 @@ public class RegulatoryReportServices {
 
 	public byte[] getDownloadFile(String reportId, String filename, String asondate, String fromdate, String todate,
 			String currency, String subreportid, String secid, String dtltype, String reportingTime,
-			String instancecode, String filter, String type, String version) {
+			String instancecode, String filter, String type, String version) throws Exception {
 
 		byte[] repfile = null;
 
 		switch (reportId) {
 
 		case "BRF1_1":
-			try {
-				repfile = cbuae_brf1_1_reportservice.getBRF1_1Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf1_1_reportservice.getBRF1_1Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF5_20":
-			try {
-				repfile = cbuae_brf5_20_reportservice.getBRF5_20Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf5_20_reportservice.getBRF5_20Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF9_1":
-			try {
-				repfile = cbuae_brf9_1_reportservice.getBRF9_1Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf9_1_reportservice.getBRF9_1Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF7_3":
-			try {
-				repfile = cbuae_brf7_3_reportservice.getBRF7_3Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf7_3_reportservice.getBRF7_3Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 		case "BRF5_17":
-			try {
-				repfile = cbuae_brf5_17_reportservice.getBRF5_17Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf5_17_reportservice.getBRF5_17Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF1_10":
-			try {
-				repfile = cbuae_brf1_10_reportservice.getBRF1_10Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf1_10_reportservice.getBRF1_10Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF1_11":
-			try {
-				repfile = cbuae_brf1_11_reportservice.getBRF1_11Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf1_11_reportservice.getBRF1_11Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_1":
-			try {
-				repfile = cbuae_brf2_1_reportservice.getBRF2_1Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_1_reportservice.getBRF2_1Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF1_12":
-			try {
-				repfile = cbuae_brf1_12_reportservice.getBRF1_12Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf1_12_reportservice.getBRF1_12Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF1_2":
-			try {
-				repfile = cbuae_brf1_2_reportservice.getBRF1_2Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf1_2_reportservice.getBRF1_2Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF1_7":
-			try {
-				repfile = cbuae_brf1_7_reportservice.getBRF1_7Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf1_7_reportservice.getBRF1_7Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_3":
-			try {
-				repfile = cbuae_brf2_3_reportservice.getBRF2_3Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_3_reportservice.getBRF2_3Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_5":
-			try {
-				repfile = cbuae_brf2_5_reportservice.getBRF2_5Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_5_reportservice.getBRF2_5Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_2":
-			try {
-				repfile = cbuae_brf2_2_reportservice.getBRF2_2Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_2_reportservice.getBRF2_2Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF1_3":
-			try {
-				repfile = cbuae_brf1_3_reportservice.getBRF1_3Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf1_3_reportservice.getBRF1_3Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_7":
-			try {
-				repfile = cbuae_brf2_7_reportservice.getBRF2_7Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_7_reportservice.getBRF2_7Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_4":
-			try {
-				repfile = cbuae_brf2_4_reportservice.getBRF2_4Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_4_reportservice.getBRF2_4Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_6":
-			try {
-				repfile = cbuae_brf2_6_reportservice.getBRF2_6Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_6_reportservice.getBRF2_6Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_16":
-			try {
-				repfile = cbuae_brf2_16_reportservice.getBRF2_16Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_16_reportservice.getBRF2_16Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_18":
-			try {
-				repfile = cbuae_brf2_18_reportservice.getBRF2_18Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_18_reportservice.getBRF2_18Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 		case "BRF16_4":
-			try {
-				repfile = CBUAE_BRF16_4_ReportServices.getBRF16_4Excel(filename, reportId, fromdate, todate, currency,
-						dtltype);
+			repfile = CBUAE_BRF16_4_ReportServices.getBRF16_4Excel(filename, reportId, fromdate, todate, currency,
+					dtltype);
 
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
 			break;
 
 		case "BRF2_13":
-			try {
-				repfile = cbuae_brf2_13_reportservice.getBRF2_13Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_13_reportservice.getBRF2_13Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_14":
-			try {
-				repfile = cbuae_brf2_14_reportservice.getBRF2_14Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_14_reportservice.getBRF2_14Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF2_15":
-			try {
-				repfile = cbuae_brf2_15_reportservice.getBRF2_15Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf2_15_reportservice.getBRF2_15Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF5_1":
-			try {
-				repfile = cbuae_brf5_1_reportservice.getBRF5_1Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf5_1_reportservice.getBRF5_1Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF5_2":
-			try {
-				repfile = cbuae_brf5_2_reportservice.getBRF5_2Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf5_2_reportservice.getBRF5_2Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF5_3":
-			try {
-				repfile = cbuae_brf5_3_reportservice.getBRF5_3Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf5_3_reportservice.getBRF5_3Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF5_5":
-			try {
-				repfile = cbuae_brf5_5_reportservice.getBRF5_5Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf5_5_reportservice.getBRF5_5Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF1_9":
-			try {
-				repfile = cbuae_brf1_9_reportservice.getBRF1_9Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf1_9_reportservice.getBRF1_9Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF16_5":
-			try {
-				repfile = CBUAE_BRF16_5_ReportServices.getBRF16_5Excel(filename, reportId, fromdate, todate, currency,
-						dtltype);
+			repfile = CBUAE_BRF16_5_ReportServices.getBRF16_5Excel(filename, reportId, fromdate, todate, currency,
+					dtltype);
 
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
 			break;
 
 		case "BRF5_4":
-			try {
-				repfile = CBUAE_BRF5_4_ReportServices.getBRF5_4Excel(filename, reportId, fromdate, todate, currency,
-						dtltype);
+			repfile = CBUAE_BRF5_4_ReportServices.getBRF5_4Excel(filename, reportId, fromdate, todate, currency,
+					dtltype);
 
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
 			break;
 
 		case "BRF2_11":
-			try {
-				repfile = CBUAE_BRF2_11_ReportServices.getBRF2_11Excel(filename, reportId, fromdate, todate, currency,
-						dtltype);
+			repfile = CBUAE_BRF2_11_ReportServices.getBRF2_11Excel(filename, reportId, fromdate, todate, currency,
+					dtltype);
 
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
 			break;
 
 		case "BRF16_1":
-			try {
-				repfile = cbuae_brf16_1_reportservice.getBRF16_1Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = cbuae_brf16_1_reportservice.getBRF16_1Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF16_2":
-			try {
-				repfile = CBUAE_BRF16_2_ReportServices.getBRF16_2Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
+			repfile = CBUAE_BRF16_2_ReportServices.getBRF16_2Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
 			break;
 		case "BRF16_3":
-			try {
-				repfile = CBUAE_BRF16_3_ReportServices.getBRF16_3Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
+			repfile = CBUAE_BRF16_3_ReportServices.getBRF16_3Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
 			break;
 
 		case "BRF7_4":
-			try {
-				repfile = CBUAE_BRF7_4_ReportServices.getBRF7_4Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = CBUAE_BRF7_4_ReportServices.getBRF7_4Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF8_6":
-			try {
-				repfile = CBUAE_BRF8_6_ReportServices.getBRF8_6Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
+			repfile = CBUAE_BRF8_6_ReportServices.getBRF8_6Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 
 		case "BRF1_8":
-			try {
-				repfile = CBUAE_BRF1_8_ReportService.getBRF1_8Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
+			repfile = CBUAE_BRF1_8_ReportService.getBRF1_8Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
 		case "BRF5_19":
-			try {
-				repfile = CBUAE_BRF5_19_ReportServices.getBRF5_19Excel(filename, reportId, fromdate, todate, currency,
-						dtltype, type, version);
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
+			repfile = CBUAE_BRF5_19_ReportServices.getBRF5_19Excel(filename, reportId, fromdate, todate, currency,
+					dtltype, type, version);
 			break;
+
+		default:
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This download is not available for this report yet.");
 		}
 
 		return repfile;
@@ -1555,11 +1367,9 @@ public class RegulatoryReportServices {
 		}
 
 		if (fileData == null) {
-			logger.warn("Excel generation failed or no data for jobId: {}", jobId);
-			jobStorage.put(jobId, "Nodata".getBytes());
-		} else {
-			jobStorage.put(jobId, fileData);
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This download is not available for this report yet.");
 		}
+		jobStorage.put(jobId, fileData);
 
 		System.out.println("Report generation completed for: " + filename);
 	}
@@ -1642,12 +1452,11 @@ public class RegulatoryReportServices {
 			return new byte[0];
 		}
 	}
-	public ModelAndView getReportDetails(String reportId, HttpServletRequest request) {
+	public ModelAndView getReportDetails(String reportId, HttpServletRequest request) throws ParseException {
 		logger.info("Routing GET detail request for Report ID: {}", reportId);
 
 		ModelAndView modelAndView = new ModelAndView();
 
-		try {
 		    switch (reportId) {
 		    case "BRF1_1":
 		        modelAndView = cbuae_brf1_1_reportservice.getViewOrEditPage(
@@ -1705,19 +1514,8 @@ public class RegulatoryReportServices {
 		                request.getParameter("formmode"));
 		        break;
 		    default:
-				logger.warn("No detail service found for reportId: {}", reportId);
-				modelAndView = new ModelAndView("error/report_not_found");
-				modelAndView.addObject("errorMessage",
-						"Details view for report '" + reportId + "' is not implemented.");
-				break;
+				throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Edit is not available for this report yet.");
 		    }
-
-		} catch (Exception e) {
-		    logger.error("Error processing details for reportId: {}", reportId, e);
-		    modelAndView.setViewName("error/internal_error");
-		    modelAndView.addObject("errorMessage",
-		            "An internal server error occurred: " + e.getMessage());
-		}
 
 		return modelAndView;
 	}

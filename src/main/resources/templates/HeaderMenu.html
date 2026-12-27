@@ -213,6 +213,20 @@
 			document.getElementById("autoHideAlert").style.display = "none";
 		}
 
+		// A failed download tells the reason in this header. Runs after the page's own error message and replaces it
+		$(document).ajaxError(function (event, request) {
+			var reason = request.getResponseHeader('X-Error-Message');
+			if (!reason) {
+				return;
+			}
+			if (window.showResultModal) {
+				showResultModal('Error', reason);
+			} else {
+				document.getElementById('alertMessage').textContent = reason;
+				showAlert();
+			}
+		});
+
 		// Called when user clicks on a menu item
 		function contentLoad(a) {
 			localStorage.setItem("activeMenuId", a.id);

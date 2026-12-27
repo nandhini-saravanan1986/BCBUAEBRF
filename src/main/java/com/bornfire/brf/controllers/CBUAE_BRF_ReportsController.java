@@ -3,7 +3,6 @@ package com.bornfire.brf.controllers;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.text.DateFormat;
 import java.text.ParseException;
@@ -12,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -29,6 +30,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.ObjectUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,8 +39,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
+import com.bornfire.brf.services.ErrorPageAttributes;
+import com.bornfire.brf.services.NoDataException;
 import com.bornfire.brf.services.RegulatoryReportServices;
 
 @Controller
@@ -49,6 +54,9 @@ public class CBUAE_BRF_ReportsController {
 	private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF_ReportsController.class);
 	@Autowired
 	RegulatoryReportServices regreportServices;
+
+	// Detail downloads that failed, with the answer to give when the page asks for the file
+	private final Map<String, ResponseEntity<ByteArrayResource>> failedJobs = new ConcurrentHashMap<>();
 
 	private String pagesize;
 
@@ -112,6 +120,7 @@ public class CBUAE_BRF_ReportsController {
 		mv = regreportServices.getReportView(reportid, asondate, fromdate, todate, currency, dtltype, subreportid,
 				secid, reportingTime, PageRequest.of(currentPage, pageSize), srl_no, userid, type, version);
 
+		checkRows(mv, "reportsummary", "There is no data for " + reportName(reportid) + " on " + md.asMap().get("todate") + ".");
 		return mv;
 
 	}
@@ -158,7 +167,49 @@ public class CBUAE_BRF_ReportsController {
 				currency, reportingTime, dtltype, subreportid, secid, PageRequest.of(page, size), filter, type,
 				version);
 
+		checkRows(mv, "reportdetails", "There are no account details for this part of " + reportName(reportid) + " on "
+				+ md.asMap().get("todate") + ".");
 		return mv;
+	}
+
+	// Sends the user to the error page when the report is unknown, was not loaded, or has no rows
+	private void checkRows(ModelAndView mv, String attribute, String noDataReason) {
+		if (mv.getViewName() == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		}
+		// Reports with several tables use reportsummary1, reportsummary2, ...
+		List<Object> tables = mv.getModel().entrySet().stream().filter(e -> e.getKey().startsWith(attribute))
+				.map(Map.Entry::getValue).collect(Collectors.toList());
+		if (tables.isEmpty()) {
+			throw new IllegalStateException(attribute + " was not loaded for " + mv.getViewName());
+		}
+		if (tables.stream().allMatch(ObjectUtils::isEmpty)) {
+			throw new NoDataException(noDataReason);
+		}
+	}
+
+	// BRF1_1 or BRF1_1Detail -> BRF 1.1
+	private static String reportName(String reportid) {
+		return reportid.replace("Detail", "").replace("BRF", "BRF ").replace('_', '.');
+	}
+
+	// The page stays open during a download, so the reason goes in a header that HeaderMenu.html shows
+	private ResponseEntity<ByteArrayResource> downloadError(String reportid, Exception e) {
+		HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
+		String message;
+		if (e instanceof ResponseStatusException) {
+			status = ((ResponseStatusException) e).getStatus();
+			message = ((ResponseStatusException) e).getReason();
+		} else if (e instanceof FileNotFoundException) {
+			message = "The Excel template of " + reportName(reportid)
+					+ " is missing on the server. Give this error number to your support team: "
+					+ ErrorPageAttributes.log(reportid, e);
+		} else {
+			message = "The Excel of " + reportName(reportid)
+					+ " could not be created. Give this error number to your support team: "
+					+ ErrorPageAttributes.log(reportid, e);
+		}
+		return ResponseEntity.status(status).header("X-Error-Message", message).build();
 	}
 
 	@RequestMapping(value = "downloadExcel", method = { RequestMethod.GET, RequestMethod.POST })
@@ -205,8 +256,7 @@ public class CBUAE_BRF_ReportsController {
 					.contentType(MediaType.parseMediaType("application/vnd.ms-excel")).body(resource);
 
 		} catch (Exception e) {
-			logger.error("Controller ERROR: A critical error occurred during file generation.", e);
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+			return downloadError(reportid, e);
 		}
 	}
 
@@ -252,6 +302,11 @@ public class CBUAE_BRF_ReportsController {
 			@RequestParam("jobId") String jobId, @RequestParam("filename") String filename)
 			throws SQLException, FileNotFoundException {
 
+		ResponseEntity<ByteArrayResource> failed = failedJobs.remove(jobId);
+		if (failed != null) {
+			return failed;
+		}
+
 		response.setContentType("application/octet-stream");
 
 		try {
@@ -276,8 +331,7 @@ public class CBUAE_BRF_ReportsController {
 					.contentType(MediaType.parseMediaType("application/vnd.ms-excel")).body(resource);
 
 		} catch (Exception e) {
-			logger.error("Controller ERROR: A critical error occurred during file generation.", e);
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+			return downloadError(filename, e);
 		}
 	}
 
@@ -288,7 +342,11 @@ public class CBUAE_BRF_ReportsController {
 			@RequestParam("dtltype") String dtltype, @RequestParam("type") String type,
 			@RequestParam(value = "version", required = false) String version) {
 		String jobId = UUID.randomUUID().toString();
-		regreportServices.generateReportAsync(jobId, filename, fromdate, todate, dtltype, type, currency, version);
+		try {
+			regreportServices.generateReportAsync(jobId, filename, fromdate, todate, dtltype, type, currency, version);
+		} catch (Exception e) {
+			failedJobs.put(jobId, downloadError(filename, e));
+		}
 		// RT_SLSServices.generateReportAsync(jobId, filename, reportdate,
 		// currency,version);
 		return jobId;
@@ -297,15 +355,14 @@ public class CBUAE_BRF_ReportsController {
 	@RequestMapping(value = "/checkreport", method = { RequestMethod.GET, RequestMethod.POST })
 	@ResponseBody // forces raw text instead of HTML view
 	public ResponseEntity<String> checkReport(@RequestParam String jobId) {
+		if (failedJobs.containsKey(jobId)) {
+			// The page then asks for the file, and gets the reason instead
+			return ResponseEntity.ok("READY");
+		}
 		byte[] report = regreportServices.getReport(jobId);
 		// System.out.println("Report generation completed for: " + jobId);
 		if (report == null) {
 			return ResponseEntity.ok("PROCESSING");
-		}
-
-		String content = new String(report, StandardCharsets.UTF_8);
-		if ("Nodata".equals(content)) {
-			return ResponseEntity.ok("ERROR");
 		}
 		return ResponseEntity.ok("READY");
 	}
@@ -357,7 +414,8 @@ public class CBUAE_BRF_ReportsController {
 	}
 	@RequestMapping(value = "/{reportid}/Detailspage", method = { RequestMethod.GET, RequestMethod.POST })
 	public ModelAndView reportDetail(@PathVariable("reportid") String reportid,
-			@RequestParam(value = "asondate", required = false) String asondate, HttpServletRequest request) {
+			@RequestParam(value = "asondate", required = false) String asondate, HttpServletRequest request)
+			throws ParseException {
 
 		logger.info("Report Details request: reportId={}, asondate={}", reportid, asondate);
 		return regreportServices.getReportDetails(reportid, request);
