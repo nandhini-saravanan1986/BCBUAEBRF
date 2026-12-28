@@ -465,13 +465,13 @@ PURPOSE		: BRFREPORT
 						const a = document.createElement('a');
 						a.style.display = 'none';
 						a.href = url;
-						a.download = filename;
+						a.download = type === 'ARCHIVAL' ? filename.replace('.xls', '_' + version + '.xls') : filename;
 						document.body.appendChild(a);
 						a.click();
 						window.URL.revokeObjectURL(url);
 						document.body.removeChild(a);
 
-						showResultModal('Success', filename + ' downloaded successfully.');
+						showResultModal('Success', a.download + ' downloaded successfully.');
 					} else {
 						showResultModal('Information', 'No data was available to create a download.');
 					}
@@ -506,8 +506,10 @@ PURPOSE		: BRFREPORT
 
 	<script>
 
+		// Kept in memory, so a page reload never leaves a request stuck as "Processing"
+		const pendingReports = new Set();
+
 		function startReport(button) {
-			const alertMsg = document.getElementById("alertMessage");
 			const filename = button.getAttribute('data-filename');
 			const fromdate = button.getAttribute('data-fromdate');
 			const todate = button.getAttribute('data-todate');
@@ -515,19 +517,18 @@ PURPOSE		: BRFREPORT
 			const dtltype = button.getAttribute('data-dtltype');
 			const type = button.getAttribute('data-type');
 			const version = button.getAttribute('data-version');
-			const sessionfilename = sessionStorage.getItem("filename");
 
-			if (sessionfilename == filename) {
-				alertMsg.innerHTML = 'Download request already Processing...';
-				showAlert();
+			// XSSFWorkbook produces .xlsx
+			const downloadName = filename + (type === 'ARCHIVAL' ? '_' + version : '') + '.xlsx';
+
+			if (pendingReports.has(downloadName)) {
+				showResultModal('BRF', 'Download request already Processing...');
 				return;
 			}
+			pendingReports.add(downloadName);
+			showResultModal('BRF', 'Download request Processing...');
 
-			alertMsg.innerHTML = 'Download request Processing...';
-			showAlert();
-
-			const baseUrl = '/BRF/Reports/startreport';
-			const downloadUrl = baseUrl +
+			const downloadUrl = '/BRF/Reports/startreport' +
 				'?filename=' + encodeURIComponent(filename) +
 				'&fromdate=' + encodeURIComponent(fromdate) +
 				'&todate=' + encodeURIComponent(todate) +
@@ -535,43 +536,40 @@ PURPOSE		: BRFREPORT
 				'&dtltype=' + encodeURIComponent(dtltype) +
 				'&type=' + encodeURIComponent(type) +
 				'&version=' + encodeURIComponent(version);
-			fetch(downloadUrl)  // ✅ no invalid characters now
-				.then(res => res.text())
-				.then(jobId => {
 
-					alertMsg.innerHTML = 'Download request received...' + jobId;
-					showAlert();
-					sessionStorage.setItem("jobId", jobId);
-					sessionStorage.setItem("filename", filename);
-					checkReport(jobId);
-				});
+			fetch(downloadUrl)
+				.then(res => {
+					if (!res.ok) throw new Error('HTTP ' + res.status);
+					return res.text();
+				})
+				.then(jobId => checkReport(jobId, downloadName))
+				.catch(error => reportFailed(downloadName, error));
 		}
 
-		function checkReport(jobId) {
-			const alertMsg = document.getElementById("alertMessage");
+		function checkReport(jobId, downloadName) {
 			fetch('/BRF/Reports/checkreport?jobId=' + encodeURIComponent(jobId))
-				.then(res => res.text())
+				.then(res => {
+					if (!res.ok) throw new Error('HTTP ' + res.status);
+					return res.text();
+				})
 				.then(status => {
 					if (status === "READY") {
-						alertMsg.innerHTML = 'Report is ready! Downloading…';
-						showAlert();
-						const filename = sessionStorage.getItem("filename");
-						downloadDetailfile(jobId, filename)
-						sessionStorage.removeItem("jobId");
-						sessionStorage.removeItem("filename");
-
+						pendingReports.delete(downloadName);
+						downloadDetailfile(jobId, downloadName);
 					} else if (status === "PROCESSING") {
-						alertMsg.innerHTML = 'Download Is Processing…';
-						showAlert();
-						setTimeout(() => checkReport(jobId), 5000);
+						setTimeout(() => checkReport(jobId, downloadName), 5000);
+					} else {
+						pendingReports.delete(downloadName);
+						showResultModal('BRF', 'No data was available to create a download.');
 					}
-					else if (status === "ERROR") {
-						alertMsg.innerHTML = 'No data was available to create a download.';
-						showAlert();
-						sessionStorage.removeItem("jobId");
-						sessionStorage.removeItem("filename");
-					}
-				});
+				})
+				.catch(error => reportFailed(downloadName, error));
+		}
+
+		function reportFailed(downloadName, error) {
+			console.error('Download failed:', error);
+			pendingReports.delete(downloadName);
+			showResultModal('BRF', 'An error occurred while downloading the file. Please try again.');
 		}
 
 
@@ -882,10 +880,15 @@ function verifyRecord() {
 
 						<!-- Buttons -->
 						<input type="hidden" id="selectedTab" th:value="${displaymode}">
+						
+						
 						<button type="button" class="custom-tab-btn" id="verifybtn"
-							onclick="verifyRecord()"
-							th:if="${displaymode == 'summary' and (RoleId == 'ADM-C' or RoleId == 'USR-C') and !#lists.isEmpty(reportsummary) and reportsummary[0].ENTITY_FLG != 'Y'}">Verify</button>
-						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
+						    onclick="verifyRecord()"
+						    th:if="${displaymode == 'summary' and type != 'ARCHIVAL' and (RoleId == 'ADM-C' or RoleId == 'USR-C') and !#lists.isEmpty(reportsummary) and reportsummary[0].ENTITY_FLG != 'Y'}">Verify</button>
+							
+							
+							
+							<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
 							th:if="${displaymode == 'summary'}" th:attr="data-reportid=${reportid}, 
                      data-asondate=${asondate}, 
                      data-fromdate=${fromdate}, 

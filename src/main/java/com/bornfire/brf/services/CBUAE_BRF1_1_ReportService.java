@@ -80,174 +80,83 @@ public class CBUAE_BRF1_1_ReportService {
 	SimpleDateFormat dateformat = new SimpleDateFormat("dd-MMM-yyyy");
 
 	public ModelAndView getBRF1_1View(String reportId, String fromdate, String todate, String currency, String dtltype,
-			Pageable pageable, String type, String version) {
-		System.out.println("getBRF1_1View");
-		System.out.println("To Date : "+ todate);
-		ModelAndView mv = new ModelAndView();
-		Session hs = sessionFactory.getCurrentSession();
-		int pageSize = pageable.getPageSize();
-		int currentPage = pageable.getPageNumber();
-		int startItem = currentPage * pageSize;
+        Pageable pageable, String type, String version) {
 
-		if (type.equals("ARCHIVAL") & version != null) {
-			//List<CBUAE_BRF1_1_Summary_Archival_Entity> T1Master = new ArrayList<CBUAE_BRF1_1_Summary_Archival_Entity>();
-			 List<Map<String, Object>> reportList = new ArrayList<Map<String, Object>>();
-			try {
-				Date d1 = dateformat.parse(todate);
+    ModelAndView mv = new ModelAndView();
+    List<Map<String, Object>> reportList;
 
-				// T1Master = hs.createQuery("from BRF1_REPORT_ENTITY a where a.report_date = ?1
-				// ", BRF1_REPORT_ENTITY.class)
-				// .setParameter(1, df.parse(todate)).getResultList();
-				//T1Master = BRF1_1_Summary_Archival_Repo.getdatabydateListarchival(dateformat.parse(todate), version);
+    if ("ARCHIVAL".equals(type) && version != null) {
+        String sql = "SELECT * FROM CBUAE_BRF1_1_ARCHIVALTABLE_SUMMARY "
+                + "WHERE TRUNC(REPORT_DATE) = ? AND REPORT_VERSION = ?";
+        reportList = jdbcTemplate.queryForList(sql, toSqlDate(todate), version);
+    } else {
+        String sql = "SELECT * FROM CBUAE_BRF1_1_SUMMARYTABLE WHERE TRUNC(REPORT_DATE) = ?";
+        reportList = jdbcTemplate.queryForList(sql, toSqlDate(todate));
+    }
 
-				String sql = "SELECT *  FROM CBUAE_BRF1_1_SUMMARYTABLE WHERE report_date = ? AND REPORT_VERSION = ? ";
-		        reportList = jdbcTemplate.queryForList(sql, todate,version);
-		        
-			} catch (ParseException e) {
-				e.printStackTrace();
-			}
+    logger.info("BRF1_1 view: type={}, version={}, todate={}, rows={}", type, version, todate, reportList.size());
 
-			mv.addObject("reportsummary", reportList);
-		} else {
-			//List<CBUAE_BRF1_1_Summary_Entity> T1Master = new ArrayList<CBUAE_BRF1_1_Summary_Entity>();
-			 List<Map<String, Object>> reportList = new ArrayList<Map<String, Object>>();
-			try {
-				Date d1 = dateformat.parse(todate);
-
-				// T1Master = hs.createQuery("from BRF1_REPORT_ENTITY a where a.report_date = ?1
-				// ", BRF1_REPORT_ENTITY.class)
-				// .setParameter(1, df.parse(todate)).getResultList();
-				//T1Master = BRF1_1REPORT_Repo.getdatabydateList(dateformat.parse(todate));
-				String sql = "SELECT *  FROM CBUAE_BRF1_1_SUMMARYTABLE WHERE report_date = ?";
-	        reportList = jdbcTemplate.queryForList(sql, todate);
-			} catch (ParseException e) {
-				e.printStackTrace();
-			}
-
-			mv.addObject("reportsummary", reportList);
-		}
-
-		// T1rep = t1CurProdServiceRepo.getT1CurProdServices(d1);
-
-		mv.setViewName("BRF/BRF1_1");
-
-		// mv.addObject("reportmaster", T1Master);
-		mv.addObject("displaymode", "summary");
-		// mv.addObject("reportsflag", "reportsflag");
-		// mv.addObject("menu", reportId);
-		System.out.println("scv" + mv.getViewName());
-
-		return mv;
-
-	}
+    mv.addObject("reportsummary", reportList);
+    mv.addObject("displaymode", "summary");
+    mv.setViewName("BRF/BRF1_1");
+    return mv;
+}
 
 	public ModelAndView getBRF1_1currentDtl(String reportId, String fromdate, String todate, String currency,
-			String dtltype, Pageable pageable, String filter, String type, String version) {
+        String dtltype, Pageable pageable, String filter, String type, String version) {
 
-		int pageSize = pageable.getPageSize();
-		int currentPage = pageable.getPageNumber();
-		int totalPages=0;
-		
-		ModelAndView mv = new ModelAndView();
+    int pageSize = pageable.getPageSize();
+    int currentPage = pageable.getPageNumber();
+    ModelAndView mv = new ModelAndView();
 
-		Session hs = sessionFactory.getCurrentSession();
-/*
-		if (type.equals("ARCHIVAL") & version != null) {
-			//List<CBUAE_BRF1_1__Archival_Detail_Entity> T1Dt1 = new ArrayList<CBUAE_BRF1_1__Archival_Detail_Entity>();
-			List<Map<String, Object>> T1Dt1 = new ArrayList<Map<String, Object>>();
-			try {
-				Date d1 = dateformat.parse(todate);
-				String rowId = null;
-				String columnId = null;
+    boolean archival = "ARCHIVAL".equals(type) && version != null;
 
-				// ✅ Split the filter string here
-				if (filter != null && filter.contains(",")) {
-					String[] parts = filter.split(",");
-					if (parts.length >= 2) {
-						rowId = parts[0];
-						columnId = parts[1];
-					}
-				}
+    // unga DB la irukura name / column ah check pannunga
+    String table = archival ? "CBUAE_BRF1_1_ARCHIVALTABLE_DETAIL" : "CBUAE_BRF1_1_DETAILTABLE";
+    String versionColumn = "DATA_ENTRY_VERSION";
 
-				if (rowId != null && columnId != null) {
-					//T1Dt1 = archival_detail_repo.GetDataByRowIdAndColumnId(rowId, columnId, dateformat.parse(todate),
-					//		version);
-					String sql = "SELECT * FROM CBUAE_BRF1_1_DETAILTABLE WHERE report_date =  ? AND ROW_ID = ? AND COLUMN_ID= ? AND DATA_ENTRY_VERSION= ? ";
-					T1Dt1 = jdbcTemplate.queryForList(sql, todate,rowId, columnId,version);
+    StringBuilder where = new StringBuilder(" WHERE TRUNC(REPORT_DATE) = ?");
+    List<Object> params = new ArrayList<>();
+    params.add(toSqlDate(todate));
 
-					System.out.println("countavd" + T1Dt1.size());
-				} else {
+    if (archival) {
+        where.append(" AND ").append(versionColumn).append(" = ?");
+        params.add(version);
+    }
 
-					//T1Dt1 = archival_detail_repo.getdatabydateList(dateformat.parse(todate), version);
-					String sql = "SELECT * FROM CBUAE_BRF1_1_DETAILTABLE WHERE report_date =  ?  AND DATA_ENTRY_VERSION= ? ";
-					T1Dt1 = jdbcTemplate.queryForList(sql, todate,version);
-					System.out.println("countavd" + T1Dt1.size());
-				}
+    String[] parts = filter != null ? filter.split(",") : new String[0];
+    boolean cellClick = parts.length >= 2;
+    if (cellClick) {
+        where.append(" AND ROW_ID = ? AND COLUMN_ID = ?");
+        params.add(parts[0]);
+        params.add(parts[1]);
+    }
 
-				mv.addObject("reportdetails", T1Dt1);
-				mv.addObject("reportmaster12", T1Dt1);
+    String sql = "SELECT * FROM " + table + where;
 
-			} catch (ParseException e) {
-				e.printStackTrace();
-			}
+    if (!cellClick) {
+        Integer total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM " + table + where, Integer.class, params.toArray());
+        mv.addObject("totalPages", (int) Math.ceil((double) total / pageSize));
+        mv.addObject("pagination", "YES");
 
-		} else {*/
-			//List<CBUAE_BRF1_1_Detail_Entity> T1Dt1 = new ArrayList<CBUAE_BRF1_1_Detail_Entity>();
-			List<Map<String, Object>> T1Dt1 = new ArrayList<Map<String, Object>>();
-			try {
-				Date d1 = dateformat.parse(todate);
+        sql += " ORDER BY ACCT_NUMBER OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
+        params.add(currentPage * pageSize);
+        params.add(pageSize);
+    }
 
-				String rowId = null;
-				String columnId = null;
+    List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, params.toArray());
+    logger.info("BRF1_1 detail: table={}, version={}, rows={}", table, version, rows.size());
 
-				// ✅ Split the filter string here
-				if (filter != null && filter.contains(",")) {
-					String[] parts = filter.split(",");
-					if (parts.length >= 2) {
-						rowId = parts[0];
-						columnId = parts[1];
-					}
-				}
-
-				if (rowId != null && columnId != null) {
-					//T1Dt1 = BRF1_1_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId, dateformat.parse(todate));
-					String sql = "SELECT * FROM CBUAE_BRF1_1_DETAILTABLE WHERE REPORT_DATE = ? AND ROW_ID = ? AND COLUMN_ID = ?";
-					T1Dt1 = jdbcTemplate.queryForList(sql, d1, rowId, columnId);
-					} else {
-					//T1Dt1 = BRF1_1_DETAIL_Repo.getdatabydateList(dateformat.parse(todate),currentPage,pageSize);
-					//totalPages = BRF1_1_DETAIL_Repo.getdatacount(dateformat.parse(todate));
-					String sql = "SELECT * FROM CBUAE_BRF1_1_DETAILTABLE " + "WHERE REPORT_DATE = ? "
-							+ "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
-					T1Dt1 = jdbcTemplate.queryForList(sql, dateformat.parse(todate), currentPage, pageSize);
-					String sql2 = "select count(*) from CBUAE_BRF1_1_DETAILTABLE where REPORT_DATE= ? ";
-					totalPages=jdbcTemplate.queryForObject(sql2,Integer.class, dateformat.parse(todate));
-					mv.addObject("pagination","YES");
-				}
-
-				mv.addObject("reportdetails", T1Dt1);
-				mv.addObject("reportmaster12", T1Dt1);
-				System.out.println("LISTCOUNT" + T1Dt1.size());
-
-			} catch (ParseException e) {
-				e.printStackTrace();
-			}
-
-		//}
-
-		
-		mv.setViewName("BRF/BRF1_1");
-		mv.addObject("displaymode", "Details");
-   	  	mv.addObject("currentPage", currentPage);
-   	  	System.out.println("totalPages"+(int)Math.ceil((double)totalPages / 100));
-   	  	mv.addObject("totalPages",(int)Math.ceil((double)totalPages / 100)); 
-		// mv.addObject("reportdetails", T1Dt1Page.getContent());
-
-		// mv.addObject("reportmaster1", qr);
-		// mv.addObject("singledetail", new T1CurProdDetail());
-		mv.addObject("reportsflag", "reportsflag");
-		mv.addObject("menu", reportId);
-		return mv;
-	}
+    mv.addObject("reportdetails", rows);
+    mv.addObject("reportmaster12", rows);
+    mv.addObject("displaymode", "Details");
+    mv.addObject("currentPage", currentPage);
+    mv.addObject("reportsflag", "reportsflag");
+    mv.addObject("menu", reportId);
+    mv.setViewName("BRF/BRF1_1");
+    return mv;
+}
 	private <T> T getVal(Map<String, Object> record, String columnName, Class<T> type) {
 	    Object value = record.get(columnName);
 	    return value == null ? null : type.cast(value);
@@ -256,21 +165,19 @@ public class CBUAE_BRF1_1_ReportService {
 			String dtltype, String type, String version) throws Exception {
 		logger.info("Service: Starting Excel generation process in memory.");
 
-		 List<Map<String, Object>> reportList = new ArrayList<Map<String, Object>>();
-		if (type.equals("ARCHIVAL") & version != null) {
-			
-			//byte[] ARCHIVALreport = getBRF1_1ExcelARCHIVAL(filename, reportId, fromdate, todate, currency, dtltype,
-			//		type, version);
-			//return ARCHIVALreport;
-			String sql = "SELECT *  FROM CBUAE_BRF1_1_SUMMARYTABLE  WHERE report_date = ? AND REPORT_VERSION = ?";
-			reportList = jdbcTemplate.queryForList(sql, todate,version);
+		// Same tables and filters as the summary view (getBRF1_1View)
+		List<Map<String, Object>> reportList;
+		if ("ARCHIVAL".equals(type) && version != null) {
+			String sql = "SELECT * FROM CBUAE_BRF1_1_ARCHIVALTABLE_SUMMARY "
+					+ "WHERE TRUNC(REPORT_DATE) = ? AND REPORT_VERSION = ?";
+			reportList = jdbcTemplate.queryForList(sql, toSqlDate(todate), version);
+		} else {
+			String sql = "SELECT * FROM CBUAE_BRF1_1_SUMMARYTABLE WHERE TRUNC(REPORT_DATE) = ?";
+			reportList = jdbcTemplate.queryForList(sql, toSqlDate(todate));
 		}
-		else {
+		logger.info("BRF1_1 summary excel: type={}, version={}, todate={}, rows={}", type, version, todate,
+				reportList.size());
 
-		//List<CBUAE_BRF1_1_Summary_Entity> dataList = BRF1_1REPORT_Repo.getdatabydateList(dateformat.parse(todate));
-			String sql = "SELECT *  FROM CBUAE_BRF1_1_SUMMARYTABLE  WHERE report_date = ?";
-			reportList = jdbcTemplate.queryForList(sql, todate);
-		}
 		if (reportList.isEmpty()) {
 			logger.warn("Service: No data found for BRF1.1 report. Returning empty result.");
 			return new byte[0];
@@ -4846,27 +4753,22 @@ public class CBUAE_BRF1_1_ReportService {
 	}
 
 	public List<Object> getBRF1_1Archival() {
-		List<Object> BRF1_1Archivallist = new ArrayList<>();
-		try {
-			// BRF1_1Archivallist = BRF1_1_Summary_Archival_Repo.getbrf1_1archival();
+    List<Object> archivalList = new ArrayList<>();
+    try {
+        String sql = "SELECT REPORT_DATE, REPORT_VERSION "
+                + "FROM CBUAE_BRF1_1_ARCHIVALTABLE_SUMMARY "
+                + "ORDER BY REPORT_DATE DESC, "
+                + "TO_NUMBER(REGEXP_SUBSTR(REPORT_VERSION, '[0-9]+')) ASC";
 
-			String sql = "SELECT REPORT_DATE, REPORT_VERSION  FROM CBUAE_BRF1_1_SUMMARYTABLE "
-					+ "WHERE REPORT_DATE < (SELECT MAX(REPORT_DATE) FROM CBUAE_BRF1_1_SUMMARYTABLE) "
-					+ "ORDER BY REPORT_DATE DESC, SUBMISSION_DATE DESC";
-			BRF1_1Archivallist = jdbcTemplate.query(sql, (rs, rowNum) -> {
-				return new Object[] { rs.getObject("REPORT_DATE"), rs.getObject("REPORT_VERSION") };
-			});
-			System.out.println("countser" + BRF1_1Archivallist.size());
-		} catch (Exception e) {
-			// Log the exception
-			System.err.println("Error fetching BRF1_1 Archival data: " + e.getMessage());
-			e.printStackTrace();
-
-			// Optionally, you can rethrow it or return empty list
-			// throw new RuntimeException("Failed to fetch data", e);
-		}
-		return BRF1_1Archivallist;
-	}
+        archivalList = jdbcTemplate.query(sql, (rs, rowNum) -> new Object[] {
+                rs.getObject("REPORT_DATE"),
+                rs.getObject("REPORT_VERSION")
+        });
+    } catch (Exception e) {
+        logger.error("Error fetching BRF1_1 archival data", e);
+    }
+    return archivalList;
+}
 
 
 
@@ -4876,11 +4778,6 @@ public class CBUAE_BRF1_1_ReportService {
 		try {
 			logger.info("Generating Excel for BRF1_1 Details...");
 			System.out.println("came to Detail download service");
-			/*if (type.equals("ARCHIVAL") & version != null) {
-				byte[] ARCHIVALreport = getBRF1_1DetailExcelARCHIVAL(filename, fromdate, todate, currency, dtltype,
-						type, version);
-				return ARCHIVALreport;
-			}*/
 			XSSFWorkbook workbook = new XSSFWorkbook();
 			XSSFSheet sheet = workbook.createSheet("BRF1_1Details");
 
@@ -4941,12 +4838,20 @@ public class CBUAE_BRF1_1_ReportService {
 				sheet.setColumnWidth(i, 5000);
 			}
 
-			// Get data
-			Date parsedToDate = new SimpleDateFormat("dd/MM/yyyy").parse(todate);
-			//List<CBUAE_BRF1_1_Detail_Entity> reportData = BRF1_1_DETAIL_Repo.getdatabydateList(parsedToDate);
-			List<Map<String, Object>> reportData = new ArrayList<Map<String, Object>>();
-			String sql = "SELECT * FROM CBUAE_BRF1_1_DETAILTABLE " + "WHERE REPORT_DATE = ? ";
-			reportData = jdbcTemplate.queryForList(sql, parsedToDate);
+			// Same tables and filters as the detail view (getBRF1_1currentDtl)
+			boolean archival = "ARCHIVAL".equals(type) && version != null;
+			List<Map<String, Object>> reportData;
+			if (archival) {
+				String sql = "SELECT * FROM CBUAE_BRF1_1_ARCHIVALTABLE_DETAIL "
+						+ "WHERE TRUNC(REPORT_DATE) = ? AND DATA_ENTRY_VERSION = ? ORDER BY ACCT_NUMBER";
+				reportData = jdbcTemplate.queryForList(sql, toSqlDate(todate), version);
+			} else {
+				String sql = "SELECT * FROM CBUAE_BRF1_1_DETAILTABLE "
+						+ "WHERE TRUNC(REPORT_DATE) = ? ORDER BY ACCT_NUMBER";
+				reportData = jdbcTemplate.queryForList(sql, toSqlDate(todate));
+			}
+			logger.info("BRF1_1 detail excel: type={}, version={}, todate={}, rows={}", type, version, todate,
+					reportData.size());
 			if (reportData != null && !reportData.isEmpty()) {
 				int rowIndex = 1;
 				for (Map<String, Object> item : reportData) {
@@ -5208,6 +5113,21 @@ public class CBUAE_BRF1_1_ReportService {
 			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
 					.body("Error updating record: " + e.getMessage());
 		}
+	}
+	
+	
+	private java.sql.Date toSqlDate(String value) {
+	    String[] patterns = { "dd/MM/yyyy", "dd-MMM-yyyy" };
+	    for (String pattern : patterns) {
+	        try {
+	            SimpleDateFormat f = new SimpleDateFormat(pattern, Locale.ENGLISH);
+	            f.setLenient(false);
+	            return new java.sql.Date(f.parse(value).getTime());
+	        } catch (ParseException e) {
+	            // try next pattern
+	        }
+	    }
+	    throw new IllegalArgumentException("Invalid date: " + value);
 	}
 	  
 
