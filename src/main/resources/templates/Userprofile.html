@@ -178,6 +178,12 @@ font-family: verdana;
 }
 
 
+/* Read-only dropdowns on the verify page cannot be opened */
+select[readonly] {
+    pointer-events: none;
+    background-color: #e9ecef;
+}
+
 .valids {
     color: green;
     font-size: 0.9rem;
@@ -280,14 +286,58 @@ font-family: verdana;
 			location.href = 'UserProfile?formmode=view&userid=' + userid
 		
 	}
+	// The result popup, stay = true keeps the current page when it is closed
+	var stayOnPage = false;
+
+	function showMessage(message, stay) {
+		stayOnPage = stay;
+		$("#alertmsg").text(message);
+		$('#alert').modal("show");
+	}
+
+	function closeAlert() {
+		if (stayOnPage) {
+			$('#alert').modal("hide");
+		} else {
+			list();
+		}
+	}
+
+	function showLoader() {
+		$('#loader1').off('shown.bs.modal').modal('show');
+	}
+
+	// Bootstrap ignores hide while the loader is still fading in, so hide again once it is shown
+	function hideLoader() {
+		$('#loader1').off('shown.bs.modal').one('shown.bs.modal', function() {
+			$(this).modal('hide');
+		}).modal('hide');
+	}
+
+	// Only MGR can delete, and nobody can delete their own account
+	function canDelete(userid) {
+		var loginRole = /*[[${session.ROLEID}]]*/ '';
+		var loginUser = /*[[${session.USERID}]]*/ '';
+
+		if (loginRole !== "MGR") {
+			showMessage("You do not have access to perform this action", true);
+			return false;
+		}
+		if (userid.toUpperCase() === String(loginUser).toUpperCase()) {
+			showMessage("You cannot delete your own account", true);
+			return false;
+		}
+		return true;
+	}
+
 	function fnDelete(a) {
 		var userid = a.getAttribute("data-userid")
-		var WORKCLASS = a.getAttribute("data-WORKCLASS")
-	
+
+		if (canDelete(userid)) {
 			location.href = 'UserProfile?formmode=delete&userid=' + userid
-		
+		}
 	}
-	
+
 	
 	function fnClick1(a) {
 	    var userid = a.getAttribute("data-userid");
@@ -334,7 +384,7 @@ font-family: verdana;
 	    }
 
 	    // Show loader
-	    $('#loader1').modal("toggle");
+	    showLoader();
 
 	    // Build AJAX request
 	    $.ajax({
@@ -342,12 +392,11 @@ font-family: verdana;
 	        type: 'POST',
 	        data: $('#userProfile').serialize(), // serialize form data
 	        success: function(response) {
-	            $('#loader1').modal("hide");
-	            $("#alertmsg").text(response);
-	            $('#alert').modal("toggle");
+	            hideLoader();
+	            showMessage(response, false);
 	        },
 	        error: function(xhr, status, error) {
-	            $('#loader1').modal("hide");
+	            hideLoader();
 	            alert("Verification failed: " + error);
 	        }
 	    });
@@ -355,35 +404,31 @@ font-family: verdana;
 
 
 	function passwordReset() {
-		alert('Development in Progress');
-	     var ROLEIDUSER = /*[[${session.ROLEID}]]*/ null;
-	     /*
-	    if (ROLEIDUSER === 'MGR') {
-	        // Show loader
-	        $('#loader1').modal("toggle");
+		var loginRole = /*[[${session.ROLEID}]]*/ '';
 
-	        // Prepare data
-	        var url = './defaultpasswordReset';
-	        var formData = $('#userProfile').serialize(); // Serialize form fields
+		if (loginRole !== "MGR") {
+			showMessage("You do not have access to perform this action", true);
+			return;
+		}
+		if (!confirm("Reset the password of this user to the default password?")) {
+			return;
+		}
 
-	        // Send AJAX request
-	        $.ajax({
-	            url: url,
-	            type: 'POST',
-	            data: formData,
-	            success: function(response) {
-	                $('#loader1').modal("hide");
-	                $("#alertmsg").text(response);
-	                $('#alert').modal("toggle");
-	            },
-	            error: function(xhr, status, error) {
-	                $('#loader1').modal("hide");
-	                alert("Password reset failed: " + error);
-	            }
-	        });
-	    } else {
-	        alert('Development in Progress');
-	    } */
+		showLoader();
+
+		$.ajax({
+			url : './defaultpasswordReset',
+			type : 'POST',
+			data : $('#userProfile').serialize(),
+			success : function(response) {
+				hideLoader();
+				showMessage(response, false);
+			},
+			error : function(xhr, status, error) {
+				hideLoader();
+				alert("Password reset failed: " + error);
+			}
+		});
 	}
 
 
@@ -451,17 +496,68 @@ font-family: verdana;
 
 
 	
-	function submitform() {
-		
+	// All starred fields and their formats, for new users only
+	function checkNewUser() {
+		var fields = {
+			userId : "User Id", userName : "User Name", bankCode : "Bank Code", bankName : "Bank Name",
+			branchCode : "Branch Code", branchName : "Branch Name", empId : "Employee Id",
+			designation : "Designation", mobNo : "Mobile No", emailId : "Email Id", password : "Password",
+			pass_exp_days : "Password Exp Days", userStatus : "User Status", loginStatus : "Login Status",
+			roleId : "Role Id", role_desc : "Role Description", work_class : "Work Class",
+			domainId : "Module", permissions : "Permissions"
+		};
+
+		// Branch 9009 has no branch name yet
+		if ($("#branchCode").val() == "9009") {
+			delete fields.branchName;
+		}
+
+		var missing = [];
+		for (var id in fields) {
+			if (!$.trim($("#" + id).val())) {
+				missing.push(fields[id]);
+			}
+		}
+		if (missing.length > 0) {
+			alert("Please fill: " + missing.join(", "));
+			return false;
+		}
+
+		var wrong = [];
 		if (!validateUserId()) {
-	        e.preventDefault(); // stop form submission
-	        alert("Please provide a valid User ID (Eg: AB123456)");
-	        return false;
-	    }
-		
+			wrong.push("User Id (Eg: AB123456)");
+		}
+		if (!validateMobile(document.getElementById("mobNo"))) {
+			wrong.push("Mobile No (971 followed by 7 digits)");
+		}
+		if (!validateEmail(document.getElementById("emailId"))) {
+			wrong.push("Email Id");
+		}
+		if (!validatePassword()) {
+			wrong.push("Password (14 characters with upper case, lower case, number and special character)");
+		}
+		if (wrong.length > 0) {
+			alert("Please correct: " + wrong.join(", "));
+			return false;
+		}
+		return true;
+	}
+
+	function submitform() {
+
 	    // Get the formmode from the Submit button's data attribute
 	    var formmode = $('#btnSubmit').data('formmode');
 	    //alert("Form mode is: " + formmode); // Alert the formmode
+
+		// Older users have blank fields and other id formats, so the full check is for new users only
+		if (formmode == 'add' && !checkNewUser()) {
+	        return false;
+	    }
+
+		if (formmode == 'edit' && !$('#roleId').prop('disabled') && !$('#roleId').val()) {
+			alert("Please select a Role Id");
+			return false;
+		}
 
 	    var userid = $('#userId').val();
 
@@ -476,7 +572,7 @@ font-family: verdana;
 	        return false;
 	    }
 
-	    $("#loader1").modal("toggle");
+	    showLoader();
 
 	    var url = "./createUser?formmode=" + formmode;
 
@@ -485,12 +581,12 @@ font-family: verdana;
 	        type: 'POST',
 	        data: $("#userProfile").serialize(),
 	        success: function(response) {
-	            $("#loader1").modal("hide");
-	            $("#alertmsg").text(response);
-	            $('#alert').modal("toggle");
+	            hideLoader();
+	            // Stay on the form so the User ID can be changed
+	            showMessage(response, response == "User ID already exists");
 	        },
 	        error: function() {
-	            $("#loader1").modal("hide");
+	            hideLoader();
 	            alert('Error submitting form');
 	        }
 	    });
@@ -529,13 +625,17 @@ font-family: verdana;
 </script>
 <script>
 function deleteuser() {
+    if (!canDelete(document.getElementById("userId").value)) {
+        return;
+    }
+
     // Show confirmation modal instead of alert
     $('#Deletemodel').modal('show');
 
     // Handle YES button click
     document.querySelector('#Deletemodel .yes-btn').onclick = function () {
         $('#Deletemodel').modal('hide');
-        $("#loader1").modal("show");
+        showLoader();
 
         var userid = document.getElementById("userId").value;
 
@@ -543,14 +643,13 @@ function deleteuser() {
             type: 'post',
             url: './deleteuser?formmode=' + userid,
             success: function (response) {
-                $("#loader1").modal("hide");
-                $("#alertmsg").text('User Deleted');
-                $('#alert').modal("show");
+                hideLoader();
+                // "User Id Rejected" is the server's answer when the user was deleted
+                showMessage(response == 'User Id Rejected' ? 'User Deleted' : 'Not able to delete, contact administrator', false);
             },
             error: function (xhr, status, error) {
-                $("#loader1").modal("hide");
-                $("#alertmsg").text('Not able to delete, contact administrator');
-                $('#alert').modal("show");
+                hideLoader();
+                showMessage('Not able to delete, contact administrator', false);
             }
         });
     };
@@ -611,7 +710,7 @@ function deleteuser() {
 
         function validatePassword() {
         	
-            const password = document.getElementById("pass").value;
+            const password = document.getElementById("password").value;
             const feedback = document.getElementById("feedback");
             const minLength = password.length >= 14;
             const hasUpperCase = /[A-Z]/.test(password);
@@ -634,6 +733,8 @@ function deleteuser() {
                 if (!hasNumber) feedback.innerHTML += "> Must contain at least one number.<br>";
                 if (!hasSpecialChar) feedback.innerHTML += "> Must contain at least one special character.";
             }
+
+            return minLength && hasUpperCase && hasLowerCase && hasNumber && hasSpecialChar;
         }
         
         
@@ -673,6 +774,7 @@ function deleteuser() {
     		errorEl.textContent = "";
     		input.classList.remove("is-invalid");
     	}
+    	return !input.classList.contains("is-invalid");
     }
 
 
@@ -688,6 +790,7 @@ function validateEmail(input) {
 		errorEl.textContent = "";
 		input.classList.remove("is-invalid");
 	}
+    	return !input.classList.contains("is-invalid");
 }
 </script>
     
@@ -866,6 +969,7 @@ function validateEmail(input) {
        name="userid" autocomplete="off" 
        onchange="validateUserId()"
        onkeyup="this.value = this.value.toUpperCase(); validateUserId();"
+       th:readonly="${formmode}=='edit'"
        maxlength="8" required />
 
 <span id="feedbackuser"></span>
@@ -1247,6 +1351,8 @@ function validateEmail(input) {
 	th:disabled="${formmode}=='edit' AND ${ROLEIDAC}!='MGR'"
 	onchange="roledesc();" autocomplete="off" required>
 	<option value="">SELECT</option>
+	<option th:if="${formmode}=='edit' AND ${userProfile.role_id} != null AND !${#lists.contains(RuleIDType, userProfile.role_id)}"
+		th:value="${userProfile.role_id}" th:text="${userProfile.role_id}"></option>
 	<option th:each="monitoringparam : ${RuleIDType}"
 		th:value="${monitoringparam}" th:text="${monitoringparam}"></option>
 </select>
@@ -1474,7 +1580,7 @@ function validateEmail(input) {
 
 									<label class="col-sm-2">Branch Code/Sol_id <b style="color:red;">*</b></label>
 									<div class="col-sm-3">
-									<select  th:field="*{branch_code}" readonly="readonly"
+									<select tabindex="-1"  th:field="*{branch_code}" readonly="readonly"
 											th:value="${branch_code}" id="branchCode" onchange="Branchcodeval();" class="form-control form-control-sm"
 											autocomplete="off" required>
 											<option value="">Select</option>
@@ -1560,7 +1666,7 @@ function validateEmail(input) {
 
 									<label class="col-sm-2">Password Exp Days <b style="color:red;">*</b></label>
 									<div class="col-sm-3">
-										<select id="pass_exp_days"  th:field="*{pass_exp_days}" th:value="${pass_exp_days}"
+										<select tabindex="-1" id="pass_exp_days"  th:field="*{pass_exp_days}" th:value="${pass_exp_days}"
 											class="form-control  form-control-sm" required="required" readonly="readonly">
 											<option selected value="">Select</option>
 											<option selected value="60">60 Days</option>
@@ -1577,7 +1683,7 @@ function validateEmail(input) {
 
 									<label class="col-sm-2">User Status <b style="color:red;">*</b></label>
 									<div class="col-sm-3">
-										<select th:field="*{user_status}" th:value="${user_status}"
+										<select tabindex="-1" th:field="*{user_status}" th:value="${user_status}"
 											id="userStatus" class="form-control form-control-sm"
 											autocomplete="off" required readonly="readonly">
 
@@ -1588,7 +1694,7 @@ function validateEmail(input) {
 									<div class="col-sm-1"></div>
 									<label class="col-sm-2">Login Status <b style="color:red;">*</b></label>
 									<div class="col-sm-3">
-										<select th:field="*{login_status}" th:value="${login_status}"
+										<select tabindex="-1" th:field="*{login_status}" th:value="${login_status}"
 											id="loginStatus" class="form-control form-control-sm"
 											autocomplete="off" required readonly="readonly">
 
@@ -1640,7 +1746,7 @@ function validateEmail(input) {
 								<div class="row formline">
 								<label class="col-sm-2">Work Class <b style="color:red;">*</b></label>
 									<div class="col-sm-3">
-										<select th:field="*{work_class}" th:value="${work_class}"
+										<select tabindex="-1" th:field="*{work_class}" th:value="${work_class}"
 											id="roleId" class="form-control form-control-sm"
 											 autocomplete="off" required readonly="readonly">
 											<option value="">Select</option>
@@ -1661,7 +1767,7 @@ function validateEmail(input) {
 
 									<label class="col-sm-2">Permissions <b style="color:red;">*</b></label>
 									<div class="col-sm-3">
-										<select th:field="*{permissions}" th:value="${permissions}"
+										<select tabindex="-1" th:field="*{permissions}" th:value="${permissions}"
 											id="permission" class="form-control form-control-sm"
 											autocomplete="off" required readonly="readonly">
 											<option value="O">Select</option>
@@ -1672,7 +1778,7 @@ function validateEmail(input) {
 									<div class="col-sm-1"></div>
 									<label class="col-sm-2">Acct Access Code <b style="color:red;">*</b></label>
 									<div class="col-sm-3">
-										<select th:field="*{acct_access_code}"
+										<select tabindex="-1" th:field="*{acct_access_code}"
 											th:value="${acct_access_code}" id="roleId"
 											class="form-control form-control-sm" onchange="roledesc1()"
 											autocomplete="off" required readonly="readonly">
@@ -1732,7 +1838,7 @@ function validateEmail(input) {
 				</div>
 				<div class="modal-body" style="text-align: center">
 					<p id="alertmsg"></p>
-					<button type="button" class="custom-tab-btn " onclick="list()"
+					<button type="button" class="custom-tab-btn " onclick="closeAlert()"
 						data-dismiss="modal">Close</button>
 				</div>
 			</div>

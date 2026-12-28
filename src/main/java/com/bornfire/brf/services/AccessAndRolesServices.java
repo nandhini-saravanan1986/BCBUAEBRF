@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 
 
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import javax.sql.DataSource;
@@ -18,6 +20,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.bornfire.brf.config.AuditChanges;
 import com.bornfire.brf.config.FieldMerger;
 import com.bornfire.brf.entities.AccessAndRoles;
 import com.bornfire.brf.entities.AccessandRolesRepository;
@@ -34,6 +37,16 @@ public class AccessAndRolesServices {
 
 	@Autowired
 	SessionFactory sessionFactory;
+
+	@Autowired
+	AuditService auditService;
+
+	// Role fields written to the audit
+	private static final String[] AUDIT_FIELDS = { "roleId", "roleDesc", "workClass", "permissions", "domainId", "menulist" };
+
+	private void auditRole(String roleId, String function, Map<String, String> changes) {
+		auditService.createBusinessAudit(roleId, function, "ACCESS_AND_ROLES", changes, "BRF_NEW_ACCESS_AND_ROLES_TABLE");
+	}
 
 	@Autowired
 	Environment env;
@@ -72,6 +85,7 @@ public class AccessAndRolesServices {
 	        alertparam.setMenulist(finalString);
 
 	        accessandrolesrepository.save(alertparam);
+	        auditRole(alertparam.getRoleId(), "ADD", AuditChanges.diff(null, alertparam, AUDIT_FIELDS));
 	        msg = "Role Created Successfully";
 
 	    } else if ("edit".equalsIgnoreCase(formmode)) {
@@ -86,6 +100,10 @@ public class AccessAndRolesServices {
 	        }
 
 	        AccessAndRoles existing = user.get();
+
+	        // Keep the old values for the audit
+	        AccessAndRoles before = new AccessAndRoles();
+	        FieldMerger.merge(existing, before);
 
 	        // Merge the form values into the stored role so columns not on the form keep their data
 	        FieldMerger.merge(alertparam, existing);
@@ -106,6 +124,7 @@ public class AccessAndRolesServices {
 	        existing.setModifyTime(new Date());
 
 	        accessandrolesrepository.save(existing);
+	        auditRole(existing.getRoleId(), "MODIFY", AuditChanges.diff(before, existing, AUDIT_FIELDS));
 	        msg = "Role Edited Successfully";
 
 	    } else if ("delete".equalsIgnoreCase(formmode)) {
@@ -119,8 +138,17 @@ public class AccessAndRolesServices {
 	            return "Role not found. Cannot delete.";
 	        }
 
+	        // A role that users still have cannot be deleted
+	        long users = (long) sessionFactory.getCurrentSession()
+	                .createQuery("select count(*) from UserProfile where role_id= ?1")
+	                .setParameter(1, alertparam.getRoleId()).getSingleResult();
+	        if (users > 0) {
+	            return "This role is assigned to users and cannot be deleted";
+	        }
+
 	        // Directly delete from database
 	        accessandrolesrepository.deleteById(alertparam.getRoleId());
+	        auditRole(alertparam.getRoleId(), "DELETE", AuditChanges.diff(user.get(), null, AUDIT_FIELDS));
 
 	        msg = "Role Deleted Successfully";
 	    }
@@ -136,6 +164,8 @@ public class AccessAndRolesServices {
 	        }
 
 	        AccessAndRoles accessRole = user.get();
+	        Map<String, String> changes = new LinkedHashMap<>();
+	        AuditChanges.add(changes, "entityFlg", accessRole.getEntityFlg(), "Y");
 	        accessRole.setDelFlg("N");
 	        accessRole.setModifyFlg("N");
 	        accessRole.setEntityFlg("Y");
@@ -143,6 +173,7 @@ public class AccessAndRolesServices {
 	        accessRole.setAuthTime(new Date());
 
 	        accessandrolesrepository.save(accessRole);
+	        auditRole(accessRole.getRoleId(), "VERIFY", changes);
 	        msg = "Role Verified Successfully";
 	    }
 

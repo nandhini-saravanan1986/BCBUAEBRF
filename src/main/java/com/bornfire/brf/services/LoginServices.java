@@ -5,7 +5,6 @@ import java.io.File;
 
 
 import java.io.FileNotFoundException;
-import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
@@ -15,13 +14,11 @@ import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 import javax.sql.DataSource;
@@ -40,6 +37,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ResourceUtils;
 
+import com.bornfire.brf.config.AuditChanges;
 import com.bornfire.brf.config.FieldMerger;
 import com.bornfire.brf.config.PasswordEncryption;
 import com.bornfire.brf.entities.UserProfile;
@@ -95,6 +93,15 @@ public class LoginServices {
 
 	public void setExportpath(String exportpath) {
 		this.exportpath = exportpath;
+	}
+
+	// User fields written to the audit, the password is never one of them
+	private static final String[] AUDIT_FIELDS = { "userid", "username", "empid", "designation", "bank_code",
+			"bank_name", "branch_code", "branch_name", "mob_number", "email_id", "role_id", "role_desc", "work_class",
+			"permissions", "domain_id", "acct_access_code", "user_status", "login_status", "pass_exp_days" };
+
+	private void auditUser(String userId, String function, Map<String, String> changes) {
+		auditservice.createBusinessAudit(userId, function, "USER_PROFILE", changes, "BRF_NEW_USER_PROFILE_TABLE");
 	}
 
 	/*
@@ -232,6 +239,11 @@ public String addUser(UserProfile userProfile, String formmode, String inputUser
 
     try {
         if ("add".equalsIgnoreCase(formmode)) {
+            // Saving with an existing id would overwrite that user
+            if (userProfileRep.existsById(userProfile.getUserid())) {
+                return "User ID already exists";
+            }
+
             UserProfile up = userProfile;
 
            // System.out.println("password is : " + up.getPassword());
@@ -280,9 +292,9 @@ public String addUser(UserProfile userProfile, String formmode, String inputUser
 
             // Final password set
             up.setPassword(encryptedPassword);
-            auditservice.createBusinessAudit(userProfile.getUserid(), "ADD", "ADD", null,"XBRL_USER_PROFILE_TABLE");
             // Save the user
             userProfileRep.save(up);
+            auditUser(up.getUserid(), "ADD", AuditChanges.diff(null, up, AUDIT_FIELDS));
 
             // Optional: Audit logging
             if (mob != null && !mob.trim().isEmpty()) {
@@ -340,69 +352,14 @@ public String addUser(UserProfile userProfile, String formmode, String inputUser
                 userProfile.setEntity_flg("N");
                 userProfile.setModify_user(inputUser);
                 userProfile.setModify_time(new Date());
-                List<String> ignoreFields = Arrays.asList(
-                	    "password", "user_locked_flg", "disable_flg", "pass_exp_date",
-                	    "log_in_count", "entry_user", "entry_time", "no_of_attmp",
-                	    "entity_flg", "modify_user", "modify_time"
-                	);
-                
-
-                UserProfile dbUser = upOptional.get();
-                
-                Map<String, String> changes = new LinkedHashMap<>();
-
-    	        for (Field field : UserProfile.class.getDeclaredFields()) {
-    	            field.setAccessible(true);
-    	            try {
-    	                Object oldValue = field.get(dbUser);
-    	                Object newValue = field.get(userProfile);    
-    	                if ((oldValue == null || oldValue.toString().trim().isEmpty()) &&
-    	                    (newValue == null || newValue.toString().trim().isEmpty())) {
-    	                    continue; 
-    	                }
-
-    	                if (ignoreFields.contains(field.getName()) && newValue == null) {
-    	                    continue; 
-    	                }
-
-    	                if (oldValue instanceof Date || newValue instanceof Date) {
-    	                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-    	                    String oldDateStr = (oldValue != null) ? sdf.format(oldValue) : null;
-    	                    String newDateStr = (newValue != null) ? sdf.format(newValue) : null;
-
-    	                    if (Objects.equals(oldDateStr, newDateStr)) {
-    	                        continue; 
-    	                    }
-    	                } else {
-    	                    if (Objects.equals(oldValue, newValue)) {
-    	                        continue; 
-    	                    }
-    	                }
-
-    	                if (newValue == null) {
-    	                    changes.put(field.getName(), "OldValue: " + oldValue + ", NewValue: null");
-    	                } else {
-    	                    changes.put(field.getName(), "OldValue: " + oldValue + ", NewValue: " + newValue);
-    	                }
-
-    	                if (newValue != null) {
-    	                    field.set(dbUser, newValue);
-    	                }
-
-    	            } catch (IllegalAccessException e) {
-    	                System.err.println("Access error for field: " + field.getName() + " - " + e.getMessage());
-    	            }
-    	        }               auditservice.createBusinessAudit(
-                	    userProfile.getUserid(),    // or whatever id you track
-                	    "MODIFY",
-                	    "USER_PROFILE_SCREEN",
-                	    changes,
-                	    "User profile updated"                	    
-                	);
+                // Keep the old values for the audit
+                UserProfile before = new UserProfile();
+                FieldMerger.merge(up, before);
 
                 // Merge the form values into the stored user so columns not on the form keep their data
                 FieldMerger.merge(userProfile, up);
                 userProfileRep.save(up);
+                auditUser(up.getUserid(), "MODIFY", AuditChanges.diff(before, up, AUDIT_FIELDS));
                 msg = "User Edited Successfully";
             } else {
                 msg = "User Not found to edit";
@@ -478,17 +435,19 @@ public String verifyUser(UserProfile userProfile, String inputUser) {
             }
 
 			
-			auditservice.createBusinessAudit(userProfile.getUserid(), "Verify", "userProfile-verify", null,"XBRL_USER_PROFILE_TABLE");
-
 			// Merge the form values into the stored user so columns not on the form keep their data
 			UserProfile stored = up.get();
+			Map<String, String> changes = new LinkedHashMap<>();
+			AuditChanges.add(changes, "entity_flg", stored.getEntity_flg(), "Y");
 			FieldMerger.merge(userProfile, stored);
 			userProfileRep.save(stored);
-			
-			
+			auditUser(stored.getUserid(), "VERIFY", changes);
+
+			msg = "User Verified Successfully";
+		} else {
+			msg = "User Not found to verify";
 		}
 
-		msg = "User Verified Successfully";
 	} catch (Exception e) {
 		logger.info(e.getMessage());
 		e.printStackTrace();
@@ -536,10 +495,24 @@ public String verifyUser(UserProfile userProfile, String inputUser) {
 				user.setNo_of_attmp(0);
 				user.setLogin_flg("N");
 				user.setUser_locked_flg("N");
-				userProfileRep.save(user);
-			}
+				Map<String, String> changes = new LinkedHashMap<>();
+				AuditChanges.add(changes, "password", null, "Reset to default");
+				AuditChanges.add(changes, "login_status", user.getLogin_status(), "Active");
+				Date oldExpiry = user.getPass_exp_date();
+				user.setLogin_status("Active");
 
-			msg = "Password Resetted Successfully";
+				// Start a new expiry period, else a user with an expired password still cannot log in
+				String days = user.getPass_exp_days();
+				int expDays = days == null || days.trim().isEmpty() ? 90 : Integer.parseInt(days.trim());
+				user.setPass_exp_date(Date.from(LocalDate.now().plusDays(expDays).atStartOfDay(ZoneId.systemDefault()).toInstant()));
+
+				userProfileRep.save(user);
+				AuditChanges.add(changes, "pass_exp_date", oldExpiry, user.getPass_exp_date());
+				auditUser(user.getUserid(), "PASSWORD_RESET", changes);
+				msg = "Password Resetted Successfully";
+			} else {
+				msg = "User Not found to reset";
+			}
 
 		} catch (NoSuchAlgorithmException | InvalidKeySpecException e) {
 
@@ -668,6 +641,7 @@ public String verifyUser(UserProfile userProfile, String inputUser) {
 			Optional<UserProfile> user = userProfileRep.findById(userid);
 			if(user.isPresent()) {
 				userProfileRep.deleteById(userid);
+				auditUser(userid, "DELETE", AuditChanges.diff(user.get(), null, AUDIT_FIELDS));
 				msg = "User Id Rejected";
 				
 			}else {

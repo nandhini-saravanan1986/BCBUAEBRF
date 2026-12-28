@@ -77,6 +77,12 @@ PURPOSE		: Access the Modules by Role
 			padding-left: 10px;
 		}
 
+		/* Role ID and a Checker's permissions cannot be changed */
+		select#roleId[readonly], select.locked {
+			pointer-events: none;
+			background-color: #e9ecef;
+		}
+
 		.formline {
 			padding-bottom: 15px;
 		}
@@ -156,7 +162,36 @@ PURPOSE		: Access the Modules by Role
 			window.history.back();
 		}
 
+		// The result popup, stay = true keeps the current page when it is closed
+		var stayOnPage = false;
+
+		function showMessage(message, stay) {
+			stayOnPage = stay;
+			$("#alertmsg").text(message);
+			$('#alert').modal("show");
+		}
+
+		function closeAlert() {
+			if (!stayOnPage) {
+				list();
+			}
+		}
+
+		// Only MGR and ADM-M can add or edit a role
+		function canAddEdit() {
+			var loginRole = /*[[${session.ROLEID}]]*/ '';
+			if (loginRole !== "MGR" && loginRole !== "ADM-M") {
+				showMessage("You do not have access to perform this action", true);
+				return false;
+			}
+			return true;
+		}
+
 		function submitform(a) {
+			if (!canAddEdit()) {
+				return false;
+			}
+
 			var formmode = a.getAttribute("data-formmode");
 			console.log('Form mode:', formmode);
 
@@ -189,8 +224,7 @@ PURPOSE		: Access the Modules by Role
 					contentType: false,
 					success: function (response) {
 						console.log('Success response:', response);
-						$("#alertmsg").text(response);
-						$('#alert').modal("toggle");
+						showMessage(response, false);
 						if (formmode === 'add') {
 							document.getElementById("IPSAccessRole").reset();
 							mdFill("menuBox", null, null, [], false);
@@ -198,8 +232,7 @@ PURPOSE		: Access the Modules by Role
 					},
 					error: function (xhr, status, error) {
 						console.error('AJAX error:', status, error);
-						$("#alertmsg").text("Error occurred: " + error);
-						$('#alert').modal("toggle");
+						showMessage("Error occurred: " + error, false);
 					}
 				});
 
@@ -217,6 +250,11 @@ PURPOSE		: Access the Modules by Role
 		    const roleIdSelect = document.getElementById("roleId");
 		    const roleDescInput = document.getElementById("roleDesc");
 		    const workClassSelect = document.getElementById("workClass");
+
+		    // A saved Checker role always has Read permission
+		    if (pageMode == 'edit' && workClassSelect.value == 'C') {
+		        roledesc();
+		    }
 
 		    // Mapping of Role ID to Description
 		    const roleMap = {
@@ -242,8 +280,7 @@ PURPOSE		: Access the Modules by Role
 		                    data: { roleId: selectedRoleId },
 		                    success: function (response) {
 		                        if (response === "exists") {
-		                            $("#alertmsg").text("Role ID already exists. Please select a different one.");
-		                            $('#alert').modal("toggle");
+		                            showMessage("Role ID already exists. Please select a different one.", true);
 
 		                            // Reset fields
 		                            roleIdSelect.value = "";
@@ -265,6 +302,7 @@ PURPOSE		: Access the Modules by Role
 		                                } else {
 		                                    workClassSelect.value = ""; // Reset if no match
 		                                }
+		                                roledesc();
 		                            }
 		                        }
 		                    },
@@ -298,22 +336,19 @@ PURPOSE		: Access the Modules by Role
 		    // MGR can verify any role, even the ones they made; the others need the checks below
 		    if (loginRole !== "MGR") {
 		        if (entryUser === loginUser || modifyUser === loginUser) {
-		            $("#alertmsg").text("Maker-Checker Violation: Same user cannot verify.");
-		            $('#alert').modal("toggle");
+		            showMessage("Maker-Checker Violation: Same user cannot verify.", false);
 		            return false;
 		        }
 
 		        // ADM-C can verify only the roles made by ADM-M
 		        if (!(loginRole === "ADM-C" && makerRole === "ADM-M")) {
-		            $("#alertmsg").text("You cannot verify this role");
-		            $('#alert').modal("toggle");
+		            showMessage("You cannot verify this role", false);
 		            return false;
 		        }
 		    }
 
 		    if (!roleId) {
-		        $("#alertmsg").text("Role ID is required.");
-		        $('#alert').modal("toggle");
+		        showMessage("Role ID is required.", false);
 		        return false;
 		    }
 
@@ -329,12 +364,10 @@ PURPOSE		: Access the Modules by Role
 		        processData: false,
 		        contentType: false,
 		        success: function (response) {
-		            $("#alertmsg").text(response);
-		            $('#alert').modal("toggle");
+		            showMessage(response, false);
 		        },
 		        error: function (xhr, status, error) {
-		            $("#alertmsg").text("Error occurred: " + error);
-		            $('#alert').modal("toggle");
+		            showMessage("Error occurred: " + error, false);
 		        }
 		    });
 
@@ -344,12 +377,18 @@ PURPOSE		: Access the Modules by Role
 
 
 		function deleteSubmit(a) {
-		    console.log('Delete action initiated');
+		    // Only MGR can delete a role
+			var loginRole = /*[[${session.ROLEID}]]*/ '';
+			if (loginRole !== "MGR") {
+				showMessage("You do not have access to perform this action", true);
+				return false;
+			}
+			console.log('Delete action initiated');
 		    var formmode = a.getAttribute("data-formmode");
 		    var roleid = a.getAttribute("data-roleId");  // get roleId
 
 		    var formData = new FormData(document.getElementById("IPSAccessRole"));
-		    formData.append("roleId", roleid);  // attach it manually
+		    formData.set("roleId", roleid);  // set, the form already has roleId
 
 		    $.ajax({
 		        url: "./createAccessRole?formmode=" + encodeURIComponent(formmode),
@@ -358,13 +397,11 @@ PURPOSE		: Access the Modules by Role
 		        processData: false,
 		        contentType: false,
 		        success: function (response) {
-		            $("#alertmsg").text(response);
-		            $('#alert').modal("toggle");
+		            showMessage(response, false);
 		        },
 		        error: function (xhr, status, error) {
 		            console.error('AJAX error:', status, error);
-		            $("#alertmsg").text("Error occurred: " + error);
-		            $('#alert').modal("toggle");
+		            showMessage("Error occurred: " + error, false);
 		        }
 		    });
 
@@ -374,10 +411,16 @@ PURPOSE		: Access the Modules by Role
 	</script>
 	<script>
 		function addrole(a) {
+			if (!canAddEdit()) {
+				return;
+			}
 			location.href = 'AccessandRoles?formmode=add';
 		}
 		function edit_btn_submit(a) {
 
+			if (!canAddEdit()) {
+				return;
+			}
 			var srlno = a.getAttribute("data-roleId");
 			location.href = 'AccessandRoles?formmode=edit&userid=' + srlno;
 		}
@@ -407,6 +450,13 @@ PURPOSE		: Access the Modules by Role
 		}
 		function delete_btn_submit(a) {
 			var rollID = a.getAttribute("data-roleId");
+
+			// Only MGR can delete a role
+			if (a.getAttribute("data-loginrole") !== "MGR") {
+				showMessage("You do not have access to perform this action", true);
+				return;
+			}
+
 			location.href = 'AccessandRoles?formmode=delete&userid=' + rollID;
 		}
 	</script>
@@ -501,7 +551,7 @@ PURPOSE		: Access the Modules by Role
               <!-- Delete Icon -->
               <i class="fa fa-trash action-icon delete"
                  title="Delete"
-                 th:attr="data-roleId=${AccessRole?.roleId}"
+                 th:attr="data-roleId=${AccessRole?.roleId},data-loginrole=${session.ROLEID}"
                  onclick="delete_btn_submit(this)"></i>
 
               
@@ -570,7 +620,7 @@ PURPOSE		: Access the Modules by Role
 													
 													<div class="col-sm-3"
 														th:if="${formmode}=='edit' or ${formmode}=='view' or ${formmode}=='verify' or ${formmode}=='delete'">
-														<select id="roleId" name="roleId" th:field="*{roleId}"
+														<select id="roleId" name="roleId" th:field="*{roleId}" tabindex="-1"
 															class="form-control form-control-sm" readonly>
 															<option value="MGR" th:selected="${roleId} == 'MGR'">MGR
 															</option>
@@ -747,7 +797,7 @@ PURPOSE		: Access the Modules by Role
 					<div class="modal-content">
 						<div class="modal-body" style="text-align: center">
 							<p id="alertmsg"></p>
-							<button type="button" class="btn btn-primary" data-bs-dismiss="modal" onclick="list()">Close</button>
+							<button type="button" class="btn btn-primary" data-bs-dismiss="modal" onclick="closeAlert()">Close</button>
 
 
 						</div>
@@ -811,9 +861,11 @@ PURPOSE		: Access the Modules by Role
 
 		if (workClass === "C") {
 			permissionField.value = "R";
-			permissionField.setAttribute("disabled", "disabled"); // Make read-only
+			permissionField.classList.add("locked"); // Make read-only
+			permissionField.tabIndex = -1;
 		} else {
-			permissionField.removeAttribute("disabled"); // Allow user to choose
+			permissionField.classList.remove("locked"); // Allow user to choose
+			permissionField.tabIndex = 0;
 			permissionField.value = ""; // Reset to default
 		}
 	}

@@ -34,6 +34,13 @@
 			}
 		};
 
+		// Browser Back/Forward can bring back the old page with the loader still open, so load it again
+		window.addEventListener('pageshow', function (event) {
+			if (event.persisted) {
+				location.reload();
+			}
+		});
+
 		function startPolling(jobId) {
 			const alertMsg = document.getElementById("alertMessage");
 			function checkReport() {

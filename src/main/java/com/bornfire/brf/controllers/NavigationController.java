@@ -395,6 +395,17 @@ public class NavigationController {
 
 	}
 
+	@RequestMapping(value = "defaultpasswordReset", method = RequestMethod.POST)
+	@ResponseBody
+	public String defaultpasswordReset(@ModelAttribute UserProfile userprofile, HttpServletRequest rq) {
+		// Checked on the server too, this sets a user back to the default password
+		if (!"MGR".equals(rq.getSession().getAttribute("ROLEID"))) {
+			return "You do not have access to perform this action";
+		}
+		String userid = (String) rq.getSession().getAttribute("USERID");
+		return loginServices.passwordReset(userprofile, userid);
+	}
+
 	@GetMapping("/checkDomainFlag")
 	@ResponseBody
 	public ResponseEntity<String> checkDomainFlag(@RequestParam String rptcode) {
