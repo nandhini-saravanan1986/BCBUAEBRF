@@ -6,7 +6,6 @@ CREATED ON	: 07.07.2025
 PURPOSE		: BRFREPORT
 -->
 
-
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
 
 <head>
@@ -14,7 +13,8 @@ PURPOSE		: BRFREPORT
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 
 	<!-- CSS -->
-	<link rel="stylesheet" type="text/css" th:href="@{/webjars/bootstrap/4.3.1/css/bootstrap.min.css}">
+	<script th:src="@{/webjars/bootstrap/5.3.0/js/bootstrap.bundle.min.js}"></script>
+	<link th:href="@{/webjars/bootstrap/5.3.0/css/bootstrap.min.css}" rel="stylesheet" />
 	<link rel="stylesheet" type="text/css" th:href="@{/webjars/font-awesome/5.9.0/css/all.min.css}">
 	<link rel="stylesheet" type="text/css" th:href="@{/webjars/jquery-ui/1.12.1/jquery-ui.min.css}">
 	<link rel="stylesheet" type="text/css" th:href="@{/webjars/datatables/1.10.19/css/jquery.dataTables.min.css}">
@@ -26,9 +26,9 @@ PURPOSE		: BRFREPORT
 
 
 	<!-- ✅ Your manually placed jQuery validation
-		<script th:src="@{/webjars/jquery/3.4.1/jquery.min.js}"></script>
-		 <script th:src="/jquery/jquery.validate.min.js"></script>
-		 -->
+	<script th:src="@{/webjars/jquery/3.4.1/jquery.min.js}"></script>
+	 <script th:src="/jquery/jquery.validate.min.js"></script>
+	 -->
 
 	<!-- jQuery (required first) -->
 	<script th:src="@{/webjars/jquery/3.4.1/jquery.min.js}"></script>
@@ -297,70 +297,160 @@ PURPOSE		: BRFREPORT
 		.white-text span {
 			color: white !important;
 		}
+
+		.table-cell tbody td:hover {
+			background-color: #f0f0f0;
+			/* Hover color for cell */
+			cursor: pointer;
+			/* Optional: pointer cursor */
+		}
+
+		.table-bordered td,
+		.table-bordered th {
+			border: 1px solid #000 !important;
+		}
+
+		.form-control:read-only {
+			background-color: #e9ecef !important;
+			opacity: 1;
+			cursor: not-allowed;
+		}
 	</style>
 
-
 	<script th:inline="javascript">
-
 		$(document).ready(function () {
-			// hide loader on normal load
 			$('#loader').modal('hide');
 		});
 
-		$(window).on('pageshow', function () {
-			// hide loader on back/forward nav
+		$(window).on('pageshow beforeunload', function () {
 			$('#loader').modal('hide');
 		});
 
-		$(window).on('beforeunload', function () {
-			// hide loader on leaving page
-			$('#loader').modal('hide');
-		});
-
-
+		function showLoader() {
+			$('#loader').modal('show');
+		}
 
 		function home() {
-			$("#loader").modal("toggle");
-			location.href = 'Dashboard'
+			showLoader();
+			location.href = 'Dashboard';
 		}
 
 		function back() {
-			$("#loader").modal("toggle");
-
+			showLoader();
 			window.history.back();
 		}
 
-		//to fetch summary from the database - called from the summary button
 		function showdetails() {
-
-		    var Callurl;
-
-		    $('#loader').modal({
-		        backdrop: 'static',
-		        keyboard: false
-		    });
-
-		    $('#loader').modal('show');
-
-		    Callurl = /*[[@{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version})}]]*/
-
-		    location.href = Callurl;
+			showLoader();
+			location.href = /*[[@{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version})}]]*/ '';
 		}
 
 		function showsummary() {
+			showLoader();
+			location.href = /*[[@{'/Reports/' + ${reportid} (dtltype='report', fromdate=${fromdate}, todate=${todate}, type=${type},version=${version}, asondate=${asondate})}]]*/ '';
+		}
 
-		    $('#loader').modal({
-		        backdrop: 'static',
-		        keyboard: false
-		    });
-
-		    $('#loader').modal('show');
-
-		    var Callurl = /*[[@{'/Reports/' + ${reportid}(dtltype='report',fromdate=${fromdate},todate=${todate},type=${type},version=${version},asondate=${asondate})}]]*/
-
-		    location.href = Callurl;
+		function showvalidations() {
+			showLoader();
+			location.href = /*[[@{/BRFValidations(rptcode=${reportid},todate=${todate})}]]*/ '';
 		}
 	</script>
+
+<script th:inline="javascript">
+		const reportId = /*[[${reportid}]]*/ null;
+	</script>
+
+			<script>
+				function openBRF1Detail(elem, mode) {
+				    
+				    // 1. Get reportId from the element
+				    var reportId = elem.getAttribute('data-reportid'); 
+				    
+				    var type = elem.getAttribute('data-type');   
+
+				    if (type === "ARCHIVAL") {
+				        showResultModal('BRF', "Archived Data cannot be modified");
+				        return;
+				    }           
+
+				    const acctNo = elem.getAttribute("data-acctNo");
+				    const asondate = elem.getAttribute("data-asondate");
+				    const todate = elem.getAttribute("data-todate");
+				    // 2. Now reportId is defined and can be used in the URL
+				    location.href = `/BRF/Reports/${reportId}/Detailspage?formmode=${mode}&acctNo=${acctNo}&asondate=${asondate}&todate=${todate}`;
+				
+				    }
+				</script>
+	<script>
+				function submitBRF1Update() {
+					const formData = $('#DetailForm').serialize(); // Ensure correct form ID
+
+					// Show loader while processing
+					$('#loader').modal('show');
+
+					$.ajax({
+						url: `/BRF/Reports/${reportId || 'BRF2_4'}/update`,
+						type: 'POST',
+						data: formData,
+						success: function (response) {
+							$('#loader').modal('hide');
+
+							// Show message via modal
+							if (response && response.toLowerCase().includes('success')) {
+								showResultModal('BRRS', response);
+							} else {
+								showResultModal('Information', response || 'No data updated.');
+							}
+
+							// Go BACK to the Details page (no new history entry),
+							// so the next Back click goes to Summary
+							setTimeout(() => window.history.back(), 1500);
+						},
+						error: function (xhr, status, error) {
+							$('#loader').modal('hide');
+							console.error("Update error:", error);
+							// stay on the edit screen so the value can be corrected
+							showResultModal('Error', xhr.responseText || 'Failed to update record. Please try again.');
+						}
+					});
+				}
+
+				// If the browser restores a page from its back/forward cache, reload it for fresh data
+				window.addEventListener('pageshow', function (e) {
+					if (e.persisted) {
+						window.location.reload();
+					}
+				});
+
+			</script>
+			<script th:inline="javascript">
+			function verifyRecord() {
+			    if (!confirm("Verify this record?")) return;
+
+			    let reportid = /*[[${reportid}]]*/ '';
+			    let reportdate = /*[[${todate}]]*/ '';
+
+			    alert("Report Code : "+reportid+" Report Date : "+reportdate);
+			    fetch('/BRF/Reports/dynamicreportverify', {
+			        method: 'POST',
+			        headers: {
+			            'Content-Type': 'application/x-www-form-urlencoded',
+			        },
+			        body: new URLSearchParams({
+			            'reportid': reportid,
+			            'reportdate': reportdate 
+			        })
+			    })
+			    .then(response => {
+			        if (response.ok) {
+			            window.location.reload(); 
+			        } else {
+			            alert("Failed to verify record.");
+			        }
+			    })
+			    .catch(error => console.error('Error:', error));
+			}
+			</script>
 
 	<script>
 
@@ -398,14 +488,14 @@ PURPOSE		: BRFREPORT
 			var currency = button.getAttribute('data-currency');
 			var subreportid = button.getAttribute('data-subreportid');
 			var secid = button.getAttribute('data-secid');
-			var dtltype = button.getAttribute('data-dtltype');
 			var filename = button.getAttribute('data-filename');
 			var type = button.getAttribute('data-type');
 			var version = button.getAttribute('data-version');
 
-
-			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static',keyboard: false});
-								loader.show();
+			// Progress is shown on the button, because the loader dialog can stay open after a download
+			var icon = button.querySelector('i');
+			button.disabled = true;
+			icon.className = 'fas fa-spinner fa-spin';
 
 			$.ajax({
 				url: './downloadExcel?reportid=' + reportid +
@@ -423,260 +513,161 @@ PURPOSE		: BRFREPORT
 					responseType: 'blob'
 				},
 				success: function (data) {
-					$('#loader').modal('hide');
-
 					if (data && data.size > 100) {
-						const blob = new Blob([data], {type: 'application/vnd.ms-excel'});
-						const url = window.URL.createObjectURL(blob);
-						const a = document.createElement('a');
-						a.style.display = 'none';
-						a.href = url;
-						a.download = filename;
-						document.body.appendChild(a);
-						a.click();
-						window.URL.revokeObjectURL(url);
-						document.body.removeChild(a);
-
-						showResultModal('Success', filename + ' downloaded successfully.');
+						saveFile(data, type === 'ARCHIVAL' ? filename.replace('.xls', '_' + version + '.xls') : filename);
 					} else {
 						showResultModal('Information', 'No data was available to create a download.');
 					}
 				},
 				error: function (jqXHR, textStatus, errorThrown) {
-					$('#loader').modal('hide');
+					console.error("Download failed:", textStatus, errorThrown);
+					showResultModal('Error', 'An error occurred while downloading the file. Please try again.');
+				},
+				complete: function () {
+					button.disabled = false;
+					icon.className = 'fa fa-download';
+				}
+			});
+		}
+
+		function saveFile(data, name) {
+			const blob = new Blob([data], {type: 'application/vnd.ms-excel'});
+			const url = window.URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.style.display = 'none';
+			a.href = url;
+			a.download = name;
+			document.body.appendChild(a);
+			a.click();
+			window.URL.revokeObjectURL(url);
+			document.body.removeChild(a);
+			showResultModal('Success', name + ' downloaded successfully.');
+		}
+
+		function closemodel() {
+			$('#resultModal').modal('hide');
+		}
+
+		function showResultModal(title, message) {
+			$('#resultModalLabel').text(title);
+			$('#resultModalBody').text(message);
+			$('#resultModal').modal('show');
+		}
+	</script>
+
+	<script>
+		// Kept in memory, so a page reload never leaves a request stuck as "Processing"
+		const pendingReports = new Set();
+
+		function startReport(button) {
+			const filename = button.getAttribute('data-filename');
+			const type = button.getAttribute('data-type');
+			const version = button.getAttribute('data-version');
+			const downloadName = filename + (type === 'ARCHIVAL' ? '_' + version : '') + '.xlsx';
+
+			if (pendingReports.has(downloadName)) {
+				showResultModal('BRF', 'Download request already Processing...');
+				return;
+			}
+			pendingReports.add(downloadName);
+			showResultModal('BRF', 'Download request Processing...');
+
+			const downloadUrl = '/BRF/Reports/startreport' +
+				'?filename=' + encodeURIComponent(filename) +
+				'&fromdate=' + encodeURIComponent(button.getAttribute('data-fromdate')) +
+				'&todate=' + encodeURIComponent(button.getAttribute('data-todate')) +
+				'&currency=' + encodeURIComponent(button.getAttribute('data-currency')) +
+				'&dtltype=' + encodeURIComponent(button.getAttribute('data-dtltype')) +
+				'&type=' + encodeURIComponent(type) +
+				'&version=' + encodeURIComponent(version);
+
+			fetch(downloadUrl)
+				.then(res => {
+					if (!res.ok) throw new Error('HTTP ' + res.status);
+					return res.text();
+				})
+				.then(jobId => checkReport(jobId, downloadName))
+				.catch(error => reportFailed(downloadName, error));
+		}
+
+		function checkReport(jobId, downloadName) {
+			fetch('/BRF/Reports/checkreport?jobId=' + encodeURIComponent(jobId))
+				.then(res => {
+					if (!res.ok) throw new Error('HTTP ' + res.status);
+					return res.text();
+				})
+				.then(status => {
+					if (status === "READY") {
+						pendingReports.delete(downloadName);
+						downloadDetailfile(jobId, downloadName);
+					} else if (status === "PROCESSING") {
+						setTimeout(() => checkReport(jobId, downloadName), 5000);
+					} else {
+						pendingReports.delete(downloadName);
+						showResultModal('BRF', 'No data was available to create a download.');
+					}
+				})
+				.catch(error => reportFailed(downloadName, error));
+		}
+
+		function reportFailed(downloadName, error) {
+			console.error('Download failed:', error);
+			pendingReports.delete(downloadName);
+			showResultModal('BRF', 'An error occurred while downloading the file. Please try again.');
+		}
+
+		function downloadDetailfile(jobId, filename) {
+			$.ajax({
+				url: '/BRF/Reports/downloaddetailExcel?jobId=' + encodeURIComponent(jobId) +
+					'&filename=' + encodeURIComponent(filename),
+				type: 'GET',
+				xhrFields: {
+					responseType: 'blob'
+				},
+				success: function (data) {
+					if (data && data.size > 100) {
+						saveFile(data, filename);
+					} else {
+						showResultModal('Information', 'No data was available to create a download.');
+					}
+				},
+				error: function (jqXHR, textStatus, errorThrown) {
 					console.error("Download failed:", textStatus, errorThrown);
 					showResultModal('Error', 'An error occurred while downloading the file. Please try again.');
 				}
 			});
 		}
-
-
-		function editRecord() {
-			showResultModal('Alert', 'Development in progress');
-
-		}
-		function closemodel() {
-			$('#alert').modal('hide');
-			$('#resultModal').modal('hide');
-
-		}
-
-		function showResultModal(title, message) {
-			// Set the text for the modal elements
-			$('#resultModalLabel').text(title);
-			$('#resultModalBody').text(message);
-
-			// Show the modal
-			$('#resultModal').modal('show');
-		}
-
 	</script>
-	<style>
-		.table-bordered>:not(caption)>*>* {
-			border-width: 1px var(--bs-border-width) !important;
-		}
-	</style>
-	<script>
-
-		function startReport(button){
-				const alertMsg = document.getElementById("alertMessage");
-				const filename = button.getAttribute('data-filename');
-				const fromdate = button.getAttribute('data-fromdate');
-				const todate = button.getAttribute('data-todate');
-				const currency = button.getAttribute('data-currency');
-				const dtltype = button.getAttribute('data-dtltype');
-				const type = button.getAttribute('data-type');
-				const version = button.getAttribute('data-version');
-				const sessionfilename = sessionStorage.getItem("filename");
-				
-				if(sessionfilename==filename){
-					alertMsg.innerHTML ='Download request already Processing...';
-		       	 	showAlert();
-					return;
-				}
-				
-				alertMsg.innerHTML ='Download request Processing...';
-		   	 	showAlert();
-
-				const baseUrl = '/BRF/Reports/startreport';
-				const downloadUrl = baseUrl +
-					'?filename=' + encodeURIComponent(filename) +
-					'&fromdate=' + encodeURIComponent(fromdate) +
-					'&todate=' + encodeURIComponent(todate) +
-					'&currency=' + encodeURIComponent(currency) +
-					'&dtltype=' + encodeURIComponent(dtltype) +
-					'&type=' + encodeURIComponent(type) +
-					'&version=' + encodeURIComponent(version);
-			    fetch(downloadUrl)  // ✅ no invalid characters now
-			        .then(res => res.text())
-			        .then(jobId => {
-
-			        	alertMsg.innerHTML ='Download request received...'+jobId;
-			       	 	showAlert();
-			            sessionStorage.setItem("jobId", jobId);
-			            sessionStorage.setItem("filename", filename);
-			            checkReport(jobId);
-			        });
-			}
-
-			function checkReport(jobId) {
-				const alertMsg = document.getElementById("alertMessage");
-			    fetch('/BRF/Reports/checkreport?jobId=' + encodeURIComponent(jobId))
-			        .then(res => res.text())
-			        .then(status => {
-			            if (status === "READY") {
-			            	alertMsg.innerHTML ='Report is ready! Downloading…';
-			           	 	showAlert();
-			                const filename = sessionStorage.getItem("filename");
-			                downloadDetailfile(jobId,filename)
-			                sessionStorage.removeItem("jobId");
-			                sessionStorage.removeItem("filename");                
-			                
-			            } else if(status ==="PROCESSING") {
-			                alertMsg.innerHTML ='Download Is Processing…';
-			            	showAlert();
-			                setTimeout(() => checkReport(jobId), 5000);
-			            }
-			            else if(status ==="ERROR") {
-			                alertMsg.innerHTML ='No data was available to create a download.';
-			            	showAlert();
-			            	sessionStorage.removeItem("jobId");
-			                sessionStorage.removeItem("filename");  
-			            }
-			        });
-			}
-
-
-
-			function downloadDetailfile(jobId, filename) {
-			    //$('#loader').modal('show');
-
-			    const params = new URLSearchParams({
-			        jobId: jobId,
-			        filename: filename
-			    });
-
-			    $.ajax({
-			        url: '/BRF/Reports/downloaddetailExcel?' + params.toString(),
-			        type: 'GET',
-			        xhrFields: {
-			            responseType: 'blob'
-			        },
-			        success: function (data) {
-			            $('#loader').modal('hide');
-
-			            if (data && data.size > 100) {
-			                const blob = new Blob([data], { type: 'application/vnd.ms-excel' });
-			                const url = window.URL.createObjectURL(blob);
-			                const a = document.createElement('a');
-			                a.style.display = 'none';
-			                a.href = url;
-			                a.download = filename;
-			                document.body.appendChild(a);
-			                a.click();
-			                window.URL.revokeObjectURL(url);
-			                document.body.removeChild(a);
-
-			                showResultModal('Success', filename + ' downloaded successfully.');
-			            } else {
-			                showResultModal('Information', 'No data was available to create a download.');
-			            }
-			        },
-			        error: function (jqXHR, textStatus, errorThrown) {
-			            $('#loader').modal('hide');
-			            console.error("Download failed:", textStatus, errorThrown);
-			            showResultModal('Error', 'An error occurred while downloading the file. Please try again.');
-			        }
-			    });
-			}
-	</script>
-
 
 	<script th:inline="javascript">
-				function showdetailsbyRowAndColumn(a) {
-					var rowId = a.getAttribute('RowId');
-					var columnId = a.getAttribute('ColumnId');
-					var cellValue = a.textContent || a.innerText;
+		function showdetailsbyRowAndColumn(a) {
+			var rowId = a.getAttribute('RowId');
+			var columnId = a.getAttribute('ColumnId');
+			var cellValue = a.textContent || a.innerText;
 
-					if (cellValue !== '0') {
-						// Set dynamic message
-						document.getElementById("cellresultModalLabel").innerText = 
-						    "Do you want to open details for Row: " + rowId + " and Column: " + columnId + "?";
+			if (cellValue !== '0') {
+				// Set dynamic message
+				document.getElementById("cellresultModalLabel").innerText =
+					"Do you want to open details for Row: " + rowId + " and Column: " + columnId + "?";
 
-						// Show custom modal
-						$('#cellresultModal').modal('show');
+				// Show custom modal
+				$('#cellresultModal').modal('show');
 
-						// Handle Yes button
-						document.querySelector('.yes-btn').onclick = function() {
-							$('#cellresultModal').modal('hide');
-							$('#loader').modal({
-							    backdrop:'static',
-							    keyboard:false
-							});
+				// Handle Yes button
+				document.querySelector('.yes-btn').onclick = function () {
+					$('#cellresultModal').modal('hide');
+					showLoader();
 
-							$('#loader').modal('show');
+					var Callurl = /*[[@{'/Reports/' + ${reportid} + '/Details'(asondate=${asondate}, fromdate=${fromdate}, todate=${todate}, currency=${currency}, dtltype=${dtltype},type=${type},version=${version})}]]*/ "";
+					Callurl += "&filter=" + encodeURIComponent(rowId + "," + columnId);
 
-							var Callurl = /*[[@{'/Reports/' + ${reportid} + '/Details'(asondate=${asondate}, fromdate=${fromdate}, todate=${todate}, currency=${currency}, dtltype=${dtltype},type=${type},version=${version})}]]*/ "";
-							Callurl += "&filter=" + encodeURIComponent(rowId + "," + columnId);
-
-							location.href = Callurl;
-						};
-					} else {
-						showResultModal("Alert", "No Records available for this selected cell.");
-					}
-				}
-			</script>
-			<script>
-				function openBRF1Detail(elem, mode) {
-				    
-				    // 1. Get reportId from the element
-				    var reportId = elem.getAttribute('data-reportid'); 
-				    
-				    var type = elem.getAttribute('data-type');   
-
-				    if (type === "ARCHIVAL") {
-				        showResultModal('BRF', "Archived Data cannot be modified");
-				        return;
-				    }           
-
-				    const acctNo = elem.getAttribute("data-acctNo");
-				    const asondate = elem.getAttribute("data-asondate");
-				    const todate = elem.getAttribute("data-todate");
-				    // 2. Now reportId is defined and can be used in the URL
-				    location.href = `/BRF/Reports/${reportId}/Detailspage?formmode=${mode}&acctNo=${acctNo}&asondate=${asondate}&todate=${todate}`;
-				
-				    }
-				</script>
-			<script th:inline="javascript">
-			function verifyRecord() {
-			    if (!confirm("Verify this record?")) return;
-
-			    let reportid = /*[[${reportid}]]*/ '';
-			    let reportdate = /*[[${todate}]]*/ '';
-
-			    alert("Report Code : "+reportid+" Report Date : "+reportdate);
-			    fetch('/BRF/Reports/dynamicreportverify', {
-			        method: 'POST',
-			        headers: {
-			            'Content-Type': 'application/x-www-form-urlencoded',
-			        },
-			        body: new URLSearchParams({
-			            'reportid': reportid,
-			            'reportdate': reportdate 
-			        })
-			    })
-			    .then(response => {
-			        if (response.ok) {
-			            window.location.reload(); 
-			        } else {
-			            alert("Failed to verify record.");
-			        }
-			    })
-			    .catch(error => console.error('Error:', error));
+					location.href = Callurl;
+				};
+			} else {
+				showResultModal("Alert", "No Records available for this selected cell.");
 			}
-			</script>
-
-
+		}
+	</script>
 </head>
 
 
@@ -684,7 +675,7 @@ PURPOSE		: BRFREPORT
 <title>BRF</title>
 
 <body>
-	<div class="container-fluid" style="padding-left: 0px; padding-right: 0px;">
+	<div class="container-fluid" style="padding-left:0px; padding-right:0px;">
 		<div class="row">
 
 			<div th:insert="HeaderMenu :: header"></div>
@@ -699,80 +690,68 @@ PURPOSE		: BRFREPORT
 						</div>
 
 						<!-- Title -->
-						<h5
-							style="font-family: arial; font-size: 20px; padding-top: 10px; font-weight: bold; color: white;">
-							CURRENCY - WISE CLASSIFICATION OF ASSETS - BRF 2.4 (AED 000)</h5>
+						<h5>BRF 2.4 - Currency-wise Classification of Assets <small style="font-size: 14px; font-weight: 400;">(AED 000)</small></h5>
 					</div>
 
 					<div class="custom-tab-btn-group nav-buttons"
 						style="display: flex; color: white; align-items: center;">
-						<!-- 📅 Date -->
-						<span class="white-text"
-							style="color: white !important; font-size: 16px; margin-right: 20px;">Report
-							Date: <span th:text="${asondate}">2025-07-04</span>
-						</span>
+						<!-- Fixed: a report is available only for its last generated date -->
+						<div class="brf-date" th:if="${asondate != null and displaymode != null}">Report date <b th:text="${asondate}"></b></div>
 
 						<!-- Buttons -->
 						<input type="hidden" id="selectedTab" th:value="${displaymode}">
-						<button type="button" class="custom-tab-btn" id="custom-tab-btnSummary" onclick="showsummary();"
-							th:if="${displaymode == 'Details'}">Summary</button>
-						<button type="button" class="custom-tab-btn" id="custom-tab-btnDetails" onclick="showdetails();"
-							th:if="${displaymode == 'summary'}">Details</button>
-							<button type="button"
-							        class="custom-tab-btn"
-							        id="verifybtn"
-							        onclick="verifyRecord()"
-							        th:if="${displaymode == 'summary'
-							                and !#lists.isEmpty(reportsummary)
-							                and (session.ROLEID == 'ADM-C' or session.ROLEID == 'USR-C')
-							                and reportsummary[0].ENTITY_FLG != 'Y'}">
-							    Verify
-							</button>
-							<button type="button"
-							        class="custom-tab-btn"
-							        id="custom-tab-btnAdd"
-							        th:if="${displaymode == 'summary'
-							                and !#lists.isEmpty(reportsummary)
-							                and reportsummary[0].ENTITY_FLG == 'Y'}"
-
-							        th:attr="
-							            data-reportid=${reportid},
-							            data-asondate=${asondate},
-							            data-fromdate=${fromdate},
-							            data-todate=${todate},
-							            data-currency=${currency},
-							            data-dtltype=${dtltype},
-							            data-filename='BRF2_4.xls',
-							            data-type=${type},
-							            data-version=${version}"
-
-							        onclick="downloadfile(this);">
-
-							    <i class="fa fa-download"></i>
-
-							</button>
+						<button type="button" class="custom-tab-btn" id="verifybtn" onclick="verifyRecord()"
+							th:if="${displaymode == 'summary' and type != 'ARCHIVAL' and !#lists.isEmpty(reportsummary) and (session.ROLEID == 'ADM-C' or session.ROLEID == 'USR-C') and reportsummary[0].ENTITY_FLG != 'Y'}">Verify</button>
+						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
+							th:if="${displaymode == 'summary'}" th:attr="data-reportid=${reportid}, 
+                     data-asondate=${asondate}, 
+                     data-fromdate=${fromdate}, 
+                     data-todate=${todate}, 
+                     data-currency=${currency},  
+                     data-dtltype=${dtltype}, 
+                     data-filename='BRF2_4.xls',
+                     data-type=${type},
+                     data-version=${version}" onclick="downloadfile(this);">
+							<i class="fa fa-download"></i> Download Excel
+						</button>
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
 							th:if="${displaymode == 'Details'}" onclick="startReport(this);" th:attr="
-			    data-fromdate=${fromdate},
-			    data-todate=${todate},
-				data-currency=${currency},  
-				data-dtltype=${dtltype}, 
-			    data-filename='BRF2_4Detail',
-				data-type=${type},
-				data-version=${version}
-			  ">
+		    data-fromdate=${fromdate},
+		    data-todate=${todate},
+			data-currency=${currency},  
+						data-dtltype=${dtltype}, 
+		    data-filename='BRF2_4Detail',
+			data-type=${type},
+						data-version=${version}
+		  ">
 							<i class="fa fa-download"></i>
 						</button>
 					</div>
 				</div>
 
-				<div th:if="${displaymode == 'summary'}">
+
+
+
+
+				<div class="brf-tabs" th:if="${displaymode != null}">
+									<button type="button" class="brf-tab" id="custom-tab-btnSummary" onclick="showsummary();"
+										th:classappend="${displaymode == 'summary'} ? 'active'">Summary</button>
+									<button type="button" class="brf-tab" id="custom-tab-btnDetails" onclick="showdetails();"
+										th:classappend="${displaymode == 'Details'} ? 'active'">Details</button>
+									<button type="button" class="brf-tab" th:if="${type != 'ARCHIVAL'}" onclick="showvalidations();">Validations</button>
+								</div>
+
+								<div class="brf-empty" th:if="${displaymode == 'summary' and #lists.isEmpty(reportsummary)}">
+									No BRF 2.4 data for <span th:text="${asondate}"></span>.
+								</div>
+
+								<div th:if="${displaymode == 'summary' and !#lists.isEmpty(reportsummary)}">
 					<div class="row">
 						<div class="col-sm-12">
-							<div class="table-wrapper table-responsive scrollable-table-container"
-								style="border-right: 1px solid #dee2e6; ">
-								<table class="sticky-header-table table table-bordered table-cell table-sm table-condensed"
-									id="reports">
+							
+								
+									<div class="brf-grid-box">
+								<table class="table brf-grid" id="reports">
 									<thead class="thead-light">
 										<tr style="background-color: #b3b6b9">
 											<th rowspan="3" style="text-align: center; background-color: #b3b6b9">ROW
@@ -780,13 +759,13 @@ PURPOSE		: BRFREPORT
 											<th rowspan="3" style="text-align: center; background-color: #b3b6b9">ID
 											</th>
 											<th rowspan="3"
-												style="text-align: center; width:33%; background-color: #b3b6b9">Item
+												style="text-align: center; background-color: #b3b6b9">Item
 											</th>
-											<th colspan="12" style="text-align: center">ANALYSIS BY CURRENCY</th>
+											<th colspan="13" style="text-align: center">ANALYSIS BY CURRENCY</th>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9">
 											<th style="text-align: center;">US Dollar</th>
 											<th style="text-align: center;">Euro</th>
 											<th style="text-align: center;">Swiss Franc</th>
@@ -797,9 +776,10 @@ PURPOSE		: BRFREPORT
 											<th style="text-align: center;">Kuwaiti Dinar</th>
 											<th style="text-align: center;">Qatari Ryal</th>
 											<th style="text-align: center;">Saudi Riyal</th>
-											<th style="text-align: center;">Other Fgn currencies</th>
-											<th style="text-align: center;">Other individual foreign currencies [add
-												columns as applicable] Note 1</th>
+											<th style="text-align: center;">Other FCY currencies</th>
+											<th style="text-align: center;">Total</th>
+											<th style="text-align: center;">Other individual FCY
+											[add columns as applicable] Note 1</th>
 
 										</tr>
 
@@ -818,6 +798,7 @@ PURPOSE		: BRFREPORT
 											<th style="text-align: center; background-color: #b3b6b9">0100</th>
 											<th style="text-align: center; background-color: #b3b6b9">0110</th>
 											<th style="text-align: center; background-color: #b3b6b9">0120</th>
+											<th style="text-align: center; background-color: #b3b6b9">0130</th>
 
 										</tr>
 
@@ -825,1834 +806,1899 @@ PURPOSE		: BRFREPORT
 
 
 									<tbody th:each="report: ${reportsummary}" style="font-family: Arial;">
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0010</td>
-											<td
-												style="text-align: right; font-weight: bold; background-color: #b3b6b9;">
-												1</td>
-											<td colspan="13" style="font-weight: bold;   background-color: #b3b6b9;"
-												th:text="${report.r0010_product}"></td>
+											<th style="text-align: right; background-color: #b3b6b9;">1</th>
+											<th th:text="${report.r0010_product}"></th>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0020</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.1</td>
-											<td style="font-weight: bold;" th:text="${report.r0020_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td th:text="${report.r0020_product}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_euro}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
+												th:text="${report.r0020_analy_by_cur_total}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0020_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0030</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.1.1</td>
-											<td style="padding-left: 20px;" th:text="${report.r0030_product}"></td>
+											<td th:text="${report.r0030_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0030_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0030', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0030_analy_by_cur_euro}"
 												th:attr="RowId='R0030', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0030_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0030', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0030_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0030', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0030_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0030', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0030_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0030', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0030_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0030', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0030_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0030', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0030_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0030', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0030_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0030', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0030_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0030', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0030_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0030_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0030', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0040</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.1.2</td>
-											<td style="padding-left: 20px;" th:text="${report.r0040_product}"></td>
+											<td th:text="${report.r0040_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0040_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0040', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0040_analy_by_cur_euro}"
 												th:attr="RowId='R0040', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0040_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0040', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0040_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0040', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0040_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0040', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0040_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0040', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0040_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0040', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0040_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0040', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0040_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0040', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0040_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0040', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0040_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0040', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+											<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0040_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0040_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0040', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0050</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.1.3</td>
-											<td style="padding-left: 20px;" th:text="${report.r0050_product}"></td>
+											<td th:text="${report.r0050_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0050_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0050', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0050_analy_by_cur_euro}"
 												th:attr="RowId='R0050', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0050_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0050', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0050_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0050', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0050_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0050', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0050_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0050', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0050_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0050', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0050_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0050', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0050_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0050', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0050_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0050', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0050_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0050', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+											<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0050_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0050_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0050', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0060</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.2</td>
-											<td style="font-weight: bold;" th:text="${report.r0060_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td th:text="${report.r0060_product}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_euro}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0060_analy_by_cur_total}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0060_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0070</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.2.1</td>
-											<td style="padding-left: 20px;" th:text="${report.r0070_product}"></td>
+											<td th:text="${report.r0070_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0070_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0070', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0070_analy_by_cur_euro}"
 												th:attr="RowId='R0070', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0070_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0070', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0070_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0070', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0070_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0070', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0070_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0070', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0070_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0070', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0070_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0070', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0070_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0070', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0070_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0070', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0070_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0070', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+											<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0070_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0070_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0070', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0080</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.2.2</td>
-											<td style="padding-left: 20px;" th:text="${report.r0080_product}"></td>
+											<td th:text="${report.r0080_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0080_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0080', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0080_analy_by_cur_euro}"
 												th:attr="RowId='R0080', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0080_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0080', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0080_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0080', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0080_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0080', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0080_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0080', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0080_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0080', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0080_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0080', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0080_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0080', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0080_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0080', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0080_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0080', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+											<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0080_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0080_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0080', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0090</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.2.3</td>
-											<td style="padding-left: 20px;" th:text="${report.r0090_product}"></td>
+											<td th:text="${report.r0090_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0090_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0090', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0090_analy_by_cur_euro}"
 												th:attr="RowId='R0090', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0090_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0090', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0090_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0090', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0090_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0090', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0090_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0090', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0090_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0090', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0090_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0090', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0090_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0090', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0090_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0090', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0090_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0090', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0090_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0090_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0090', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0100</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.3</td>
-											<td style="font-weight: bold;" th:text="${report.r0100_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td th:text="${report.r0100_product}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_euro}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0100_analy_by_cur_total}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0100_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0110</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.3.1</td>
-											<td style="padding-left: 20px;" th:text="${report.r0110_product}"></td>
+											<td th:text="${report.r0110_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0110_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0110', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0110_analy_by_cur_euro}"
 												th:attr="RowId='R0110', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0110_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0110', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0110_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0110', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0110_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0110', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0110_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0110', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0110_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0110', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0110_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0110', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0110_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0110', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0110_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0110', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0110_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0110', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0110_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0110_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0110', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0120</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.3.2</td>
-											<td style="padding-left: 20px;" th:text="${report.r0120_product}"></td>
+											<td th:text="${report.r0120_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0120_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0120', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0120_analy_by_cur_euro}"
 												th:attr="RowId='R0120', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0120_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0120', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0120_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0120', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0120_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0120', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0120_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0120', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0120_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0120', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0120_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0120', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0120_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0120', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0120_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0120', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0120_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0120', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0120_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0120_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0120', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0130</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.3.3</td>
-											<td style="padding-left: 20px;" th:text="${report.r0130_product}"></td>
+											<td th:text="${report.r0130_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0130_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0130', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0130_analy_by_cur_euro}"
 												th:attr="RowId='R0130', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0130_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0130', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0130_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0130', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0130_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0130', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0130_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0130', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0130_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0130', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0130_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0130', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0130_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0130', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0130_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0130', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0130_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0130', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0130_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0130_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0130', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0140</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.4</td>
-											<td style="font-weight: bold;" th:text="${report.r0140_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td th:text="${report.r0140_product}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_euro}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0140_analy_by_cur_total}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0140_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0150</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.4.1</td>
-											<td style="padding-left: 20px;" th:text="${report.r0150_product}"></td>
+											<td th:text="${report.r0150_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0150_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0150', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0150_analy_by_cur_euro}"
 												th:attr="RowId='R0150', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0150_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0150', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0150_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0150', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0150_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0150', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0150_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0150', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0150_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0150', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0150_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0150', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0150_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0150', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0150_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0150', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0150_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0150', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0150_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0150_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0150', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0160</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.4.2</td>
-											<td style="padding-left: 20px;" th:text="${report.r0160_product}"></td>
+											<td th:text="${report.r0160_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0160_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0160', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0160_analy_by_cur_euro}"
 												th:attr="RowId='R0160', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0160_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0160', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0160_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0160', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0160_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0160', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0160_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0160', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0160_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0160', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0160_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0160', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0160_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0160', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0160_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0160', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0160_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0160', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0160_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0160_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0160', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0170</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.4.3</td>
-											<td style="padding-left: 20px;" th:text="${report.r0170_product}"></td>
+											<td th:text="${report.r0170_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0170_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0170', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0170_analy_by_cur_euro}"
 												th:attr="RowId='R0170', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0170_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0170', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0170_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0170', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0170_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0170', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0170_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0170', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0170_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0170', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0170_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0170', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0170_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0170', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0170_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0170', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0170_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0170', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0170_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0170_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0170', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0180</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.5</td>
-											<td style="padding-left: 20px;" th:text="${report.r0180_product}"></td>
+											<td th:text="${report.r0180_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0180_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0180', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0180_analy_by_cur_euro}"
 												th:attr="RowId='R0180', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0180_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0180', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0180_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0180', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0180_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0180', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0180_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0180', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0180_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0180', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0180_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0180', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0180_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0180', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0180_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0180', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0180_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0180', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0180_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0180_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0180', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
-										<tr>
+										<tr class="brf-total">
 											<td style="text-align: center; background-color: #b3b6b9;">0190</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.6</td>
-											<td style="font-weight: bold;" th:text="${report.r0190_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td th:text="${report.r0190_product}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_euro}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0190_analy_by_cur_total}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0200</td>
-											<td
-												style="text-align: right; font-weight: bold; background-color: #b3b6b9;">
-												2</td>
-											<td colspan="13" style="font-weight: bold; background-color: #b3b6b9;"
-												th:text="${report.r0200_product}"></td>
+											<th style="text-align: right; background-color: #b3b6b9;">2</th>
+											<th th:text="${report.r0200_product}"></th>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0210</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.1</td>
-											<td style="font-weight: bold;" th:text="${report.r0210_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td th:text="${report.r0210_product}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_euro}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0210_analy_by_cur_total}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0210_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0220</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.1.1</td>
-											<td style="padding-left: 20px;" th:text="${report.r0220_product}"></td>
+											<td th:text="${report.r0220_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0220_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0220', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0220_analy_by_cur_euro}"
 												th:attr="RowId='R0220', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0220_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0220', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0220_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0220', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0220_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0220', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0220_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0220', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0220_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0220', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0220_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0220', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0220_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0220', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0220_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0220', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0220_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0220', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0220_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0220_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0220', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0230</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.1.2</td>
-											<td style="padding-left: 20px;" th:text="${report.r0230_product}"></td>
+											<td th:text="${report.r0230_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0230_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0230', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0230_analy_by_cur_euro}"
 												th:attr="RowId='R0230', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0230_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0230', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0230_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0230', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0230_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0230', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0230_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0230', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0230_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0230', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0230_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0230', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0230_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0230', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0230_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0230', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0230_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0230', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0230_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0230_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0230', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0240</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.1.3</td>
-											<td style="padding-left: 20px;" th:text="${report.r0240_product}"></td>
+											<td th:text="${report.r0240_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0240_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0240', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0240_analy_by_cur_euro}"
 												th:attr="RowId='R0240', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0240_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0240', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0240_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0240', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0240_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0240', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0240_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0240', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0240_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0240', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0240_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0240', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0240_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0240', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0240_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0240', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0240_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0240', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0240_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0240_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0240', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0250</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.2</td>
-											<td style="font-weight: bold;" th:text="${report.r0250_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td th:text="${report.r0250_product}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_euro}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0250_analy_by_cur_total}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0250_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0260</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.2.1</td>
-											<td style="padding-left: 20px;" th:text="${report.r0260_product}"></td>
+											<td th:text="${report.r0260_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0260_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0260', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0260_analy_by_cur_euro}"
 												th:attr="RowId='R0260', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0260_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0260', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0260_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0260', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0260_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0260', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0260_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0260', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0260_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0260', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0260_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0260', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0260_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0260', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0260_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0260', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0260_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0260', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0260_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0260_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0260', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0270</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.2.2</td>
-											<td style="padding-left: 20px;" th:text="${report.r0270_product}"></td>
+											<td th:text="${report.r0270_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0270_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0270', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0270_analy_by_cur_euro}"
 												th:attr="RowId='R0270', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0270_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0270', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0270_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0270', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0270_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0270', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0270_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0270', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0270_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0270', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0270_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0270', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0270_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0270', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0270_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0270', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0270_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0270', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0270_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0270_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0270', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0280</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.2.3</td>
-											<td style="padding-left: 20px;" th:text="${report.r0280_product}"></td>
+											<td th:text="${report.r0280_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0280_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0280', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0280_analy_by_cur_euro}"
 												th:attr="RowId='R0280', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0280_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0280', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0280_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0280', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0280_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0280', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0280_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0280', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0280_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0280', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0280_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0280', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0280_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0280', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0280_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0280', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0280_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0280', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0280_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0280_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0280', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0290</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.3</td>
-											<td style="font-weight: bold;" th:text="${report.r0290_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td th:text="${report.r0290_product}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_euro}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0290_analy_by_cur_total}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0290_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0300</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.3.1</td>
-											<td style="padding-left: 20px;" th:text="${report.r0300_product}"></td>
+											<td th:text="${report.r0300_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0300_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0300', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0300_analy_by_cur_euro}"
 												th:attr="RowId='R0300', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0300_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0300', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0300_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0300', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0300_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0300', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0300_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0300', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0300_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0300', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0300_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0300', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0300_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0300', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0300_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0300', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0300_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0300', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0300_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0300_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0300', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0310</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.3.2</td>
-											<td style="padding-left: 20px;" th:text="${report.r0310_product}"></td>
+											<td th:text="${report.r0310_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0310_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0310', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0310_analy_by_cur_euro}"
 												th:attr="RowId='R0310', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0310_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0310', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0310_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0310', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0310_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0310', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0310_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0310', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0310_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0310', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0310_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0310', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0310_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0310', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0310_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0310', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0310_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0310', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0310_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0310_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0310', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0320</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.3.3</td>
-											<td style="padding-left: 20px;" th:text="${report.r0320_product}"></td>
+											<td th:text="${report.r0320_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0320_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0320', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0320_analy_by_cur_euro}"
 												th:attr="RowId='R0320', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0320_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0320', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0320_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0320', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0320_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0320', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0320_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0320', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0320_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0320', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0320_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0320', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0320_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0320', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0320_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0320', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0320_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0320', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0320_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0320_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0320', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0330</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.4</td>
-											<td style="font-weight: bold" th:text="${report.r0330_product}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td th:text="${report.r0330_product}"></td>
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_euro}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right;  background-color: #dcdcdc;"
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0330_analy_by_cur_total}"></td>
+											<td style="text-align: right;  background-color: #b3b6b9;"
 												th:text="${report.r0330_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0340</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.4.1</td>
-											<td style="padding-left: 20px;" th:text="${report.r0340_product}"></td>
+											<td th:text="${report.r0340_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0340_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0340', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0340_analy_by_cur_euro}"
 												th:attr="RowId='R0340', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0340_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0340', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0340_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0340', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0340_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0340', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0340_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0340', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0340_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0340', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0340_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0340', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0340_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0340', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0340_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0340', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0340_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0340', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0340_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0340_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0340', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0350</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.4.2</td>
-											<td style="padding-left: 20px;" th:text="${report.r0350_product}"></td>
+											<td th:text="${report.r0350_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0350_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0350', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0350_analy_by_cur_euro}"
 												th:attr="RowId='R0350', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0350_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0350', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0350_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0350', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0350_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0350', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0350_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0350', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0350_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0350', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0350_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0350', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0350_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0350', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0350_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0350', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0350_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0350', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0350_analy_by_cur_total}"></td>
+
 											<td style="text-align: right; "
 												th:text="${report.r0350_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0350', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0360</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.4.3</td>
-											<td style="padding-left: 20px;" th:text="${report.r0360_product}"></td>
+											<td th:text="${report.r0360_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0360_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0360', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0360_analy_by_cur_euro}"
 												th:attr="RowId='R0360', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0360_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0360', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0360_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0360', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0360_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0360', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0360_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0360', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0360_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0360', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0360_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0360', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0360_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0360', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0360_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0360', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0360_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0360', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0360_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0360_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0360', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0370</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.5</td>
-											<td style="padding-left: 20px;" th:text="${report.r0370_product}"></td>
+											<td th:text="${report.r0370_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0370_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0370', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0370_analy_by_cur_euro}"
 												th:attr="RowId='R0370', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0370_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0370', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0370_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0370', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0370_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0370', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0370_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0370', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0370_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0370', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0370_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0370', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0370_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0370', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0370_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0370', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0370_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0370', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0370_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0370_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0370', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr class="brf-total">
 											<td style="text-align: center; background-color: #b3b6b9;">0380</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.6</td>
-											<td style="font-weight:bold;" th:text="${report.r0380_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td th:text="${report.r0380_product}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_euro}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0380_analy_by_cur_total}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0380_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0390</td>
-											<td style="text-align: right; font-weight:bold; background-color: #b3b6b9;">
-												3</td>
-											<td colspan="13" style="font-weight:bold; background-color: #b3b6b9;"
-												th:text="${report.r0390_product}"></td>
-
+											<th style="text-align: right; background-color: #b3b6b9;">3</th>
+											<th th:text="${report.r0390_product}"></th>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0400</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.1</td>
-											<td style="padding-left: 20px;" th:text="${report.r0400_product}"></td>
+											<td th:text="${report.r0400_product}"></td>
 											<td style="text-align: right;"
 												th:text="${report.r0400_analy_by_cur_us_dollar}"
 												th:attr="RowId='R0400', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; " th:text="${report.r0400_analy_by_cur_euro}"
 												th:attr="RowId='R0400', ColumnId='C0020'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0400_analy_by_cur_swiss_franc}"
 												th:attr="RowId='R0400', ColumnId='C0030'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0400_analy_by_cur_uk_sterling}"
 												th:attr="RowId='R0400', ColumnId='C0040'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0400_analy_by_cur_chinese_yuan}"
 												th:attr="RowId='R0400', ColumnId='C0050'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0400_analy_by_cur_japanese_yen}"
 												th:attr="RowId='R0400', ColumnId='C0060'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0400_analy_by_cur_bahraini_dinar}"
 												th:attr="RowId='R0400', ColumnId='C0070'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0400_analy_by_cur_kuwaiti_dinar}"
 												th:attr="RowId='R0400', ColumnId='C0080'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0400_analy_by_cur_qatari_ryal}"
 												th:attr="RowId='R0400', ColumnId='C0090'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0400_analy_by_cur_saudi_riyal}"
 												th:attr="RowId='R0400', ColumnId='C0100'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0400_analy_by_cur_other_fgn_currencies}"
 												th:attr="RowId='R0400', ColumnId='C0110'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0400_analy_by_cur_total}"></td>
 											<td style="text-align: right; "
 												th:text="${report.r0400_analy_by_cur_oth_indivi_fgn_curr}"
 												th:attr="RowId='R0400', ColumnId='C0120'"
-												onclick="showdetailsbyRowAndColumn(this)"   class="right-align "></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
 
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0410</td>
-											<td
-												style="text-align: right;  font-weight:bold; background-color: #b3b6b9;">
-												4</td>
-											<td colspan="13" style="background-color: #b3b6b9; font-weight:bold;"
-												th:text="${report.r0410_product}"></td>
-
+											<th style="text-align: right; background-color: #b3b6b9;">4</th>
+											<th th:text="${report.r0410_product}"></th>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
+											<td style="background-color: #b3b6b9;"></td>
 										</tr>
 
-										<tr>
+										<tr class="brf-total">
 											<td style="text-align: center; background-color: #b3b6b9;">0420</td>
-											<td style="text-align: right; background-color: #b3b6b9;">1.0</td>
-											<td style=" font-weight:bold;" th:text="${report.r0420_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;">4.1</td>
+											<td th:text="${report.r0420_product}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_us_dollar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_euro}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_swiss_franc}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_uk_sterling}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_chinese_yuan}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_japanese_yen}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_bahraini_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_kuwaiti_dinar}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_qatari_ryal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_saudi_riyal}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_other_fgn_currencies}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+												<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0420_analy_by_cur_total}"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0420_analy_by_cur_oth_indivi_fgn_curr}"></td>
 										</tr>
 
@@ -2662,8 +2708,6 @@ PURPOSE		: BRFREPORT
 									</tbody>
 								</table>
 							</div>
-
-
 						</div>
 					</div>
 				</div>
@@ -2675,14 +2719,14 @@ PURPOSE		: BRFREPORT
 								style="border-right: 1px solid #dee2e6; ">
 								<table
 									class="sticky-header-table table table-bordered table-hover table-sm table-condensed"
-									id="BRFdet" style='margin-top:-30px'>
+									id="reportdetails">
 									<thead class="thead-light">
 										<tr>
 											<th></th>
 											<th>CUST ID</th>
 											<th>ACCT NO</th>
 											<th>ACCT NAME</th>
-											<th>ACCT BALANCE</th>
+											<th style="text-align:right;">ACCT BALANCE</th>
 											<th style="text-align:left;">ROWID</th>
 											<th>COLUMNID</th>
 											<th>REPORT_DATE</th>
@@ -2719,51 +2763,90 @@ PURPOSE		: BRFREPORT
 										</tr>
 									</tbody>
 								</table>
-								<div style="margin-top:20px; text-align:center;" th:if="${pagination=='YES'}">
-																	   
-																	    
-																	    
-																	<a th:if="${currentPage > 0}"
-																	 th:href="@{'/Reports/' + ${reportid} + '/Details'(
-																	    asondate=${asondate},                             
-																	    fromdate=${fromdate},
-																	    todate=${todate},
-																	    currency=${currency},
-																	    dtltype=${dtltype},
-																	    type=${type},
-																	    version=${version},
-																	    page=${currentPage - 100},
-																	    size=100
-																	)}">
-																	    Previous
-																	</a>
-											
-																	    
-																	    <span>Page [[${currentPage / 100 + 1}]] of [[${totalPages}]]</span>
-																	
-																	    
-																	    <a th:if="${currentPage < (totalPages - 1) * 100}"
-																	    	
-																	    th:href="@{'/Reports/' + ${reportid} + '/Details'(
-																	    asondate=${asondate},
-																	    fromdate=${fromdate},
-																	    todate=${todate},
-																	    currency=${currency},
-																	    dtltype=${dtltype},
-																	    type=${type},
-																	    version=${version},
-																	    page=${currentPage + 100},
-																	    size=100
-																	)}">	
-																	    Next
-																	    </a>
-																	</div>
+								
 							</div>
 
 
 						</div>
 					</div>
 				</div>
+
+			<!-- Edit screen: shown when the URL has acctNo (Detailspage) -->
+			<th:block th:if="${param.acctNo != null}"
+				th:with="record=${BRF2_4 != null ? BRF2_4 : @CBUAE_BRF2_4_ReportService.getViewOrEditPage(param.acctNo[0], 'edit', param.asondate[0]).model['BRF2_4']}">
+				<div th:if="${record == null}" class="alert alert-warning" style="margin:20px;">
+					No record was found for this account and report date. Check the server console for the error.
+				</div>
+				<div th:if="${record != null}" class="card">
+
+
+					<div class="card-body">
+						<form method="post" id="DetailForm">
+							<div class="row formline" style="margin-top:10px;">
+								<label class="col-sm-2">Customer ID</label>
+								<div class="col-sm-3">
+									<input type="text" th:value="${record.CUST_ID}" class="form-control form-control-sm"
+										readonly />
+								</div>
+
+								<div class="col-sm-1"></div>
+
+								<label class="col-sm-2">Account Number</label>
+								<div class="col-sm-3">
+									<input type="text" th:value="${record.ACCT_NUMBER}" name="acctNumber"
+										class="form-control form-control-sm" readonly />
+								</div>
+							</div>
+
+							<div class="row formline" style="margin-top:10px;">
+								<label class="col-sm-2">Account Name</label>
+								<div class="col-sm-3">
+									<input type="text" th:value="${record.ACCT_NAME}" class="form-control form-control-sm"
+										readonly />
+								</div>
+
+								<div class="col-sm-1"></div>
+
+								<label class="col-sm-2">Account Balance</label>
+								<div class="col-sm-3">
+									<input type="number" step="0.001" name="acctBalanceInAed" th:value="${record.ACCT_BALANCE_IN_AED}"
+										class="form-control form-control-sm" style="text-align:right;" />
+								</div>
+							</div>
+
+							<div class="row formline" style="margin-top:10px;">
+								<label class="col-sm-2">Row ID</label>
+								<div class="col-sm-3">
+									<input type="text" th:value="${record.ROW_ID}" class="form-control form-control-sm"
+										readonly />
+								</div>
+
+								<div class="col-sm-1"></div>
+
+								<label class="col-sm-2">Column ID</label>
+								<div class="col-sm-3">
+									<input type="text" th:value="${record.COLUMN_ID}" class="form-control form-control-sm"
+										readonly />
+								</div>
+							</div>
+
+							<div class="row formline" style="margin-top:10px;">
+								<label class="col-sm-2">Report Date</label>
+								<div class="col-sm-3">
+									<input type="date" name="reportDate" class="form-control form-control-sm" readonly
+										th:value="${#dates.format(record.REPORT_DATE, 'yyyy-MM-dd')}" />
+								</div>
+							</div>
+
+							<div style="text-align:center; margin-top:20px;">
+								<button type="button" class="custom-tab-btn"
+									onclick="submitBRF1Update()">Update</button>
+
+							</div>
+						</form>
+					</div>
+				</div>
+			</th:block>
 
 			</div>
 
@@ -2777,13 +2860,13 @@ PURPOSE		: BRFREPORT
 
 
 
-	<div class="modal fade" id="loader" data-backdrop="static" data-keyboard="false">
+	<div class="modal fade" id="loader" data-backdrop="static" data-keyboard="false" data-bs-backdrop="static" data-bs-keyboard="false">
 		<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
 			<div class="modal-content" style="background: transparent;">
 				<div class="modal-body" style="text-align: center">
 					<div>
 						<img th:src=@{/images/loader.svg} id="bfirelogo" style="width: 153px; height: auto; margin-left: 18px; background-color: transparent;
-																	border-color: transparent;" alt="Bornfire">
+																		border-color: transparent;" alt="Bornfire">
 					</div>
 				</div>
 			</div>
@@ -2812,80 +2895,96 @@ PURPOSE		: BRFREPORT
 	</div>
 
 	<!-- Custom Cellresult Modal -->
-			<div class="modal fade" id="cellresultModal">
-			  <div class="modal-dialog modal-dialog-centered">
-			    <div class="modal-content">
-			      
-			      <!-- Custom header -->
-			      <div class="menu-title-header" style="background-color:#6c7a91; padding: 8px; border-radius:5px 5px 0 0;">
-			        <div class="modal-title" id="cellresultModalLabel" style="text-align: center; color: white;">
-			          Do you want to open the report?
-			        </div>
-			      </div>
+	<div class="modal fade" id="cellresultModal">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
 
-			      <div class="modal-body" style="text-align: center; font-size: 1.1rem;">
-			        <button type="button" class="custom-tab-btn cancel-btn" data-bs-dismiss="modal" style="margin-right:10px; border:2px solid #6c7a91; background:white; color:black; border-radius:20px; padding:5px 15px;">
-			          Cancel
-			        </button>
-			        <button type="button" class="custom-tab-btn yes-btn" style="background:#6c7a91; color:white; border:none; border-radius:20px; padding:5px 20px;">
-			          Yes
-			        </button>
-			      </div>
-			    </div>
-			  </div>
+				<!-- Custom header -->
+				<div class="menu-title-header"
+					style="background-color:#6c7a91; padding: 8px; border-radius:5px 5px 0 0;">
+					<div class="modal-title" id="cellresultModalLabel" style="text-align: center; color: white;">
+						Do you want to open the report?
+					</div>
+				</div>
+
+				<div class="modal-body" style="text-align: center; font-size: 1.1rem;">
+					<button type="button" class="custom-tab-btn cancel-btn" data-bs-dismiss="modal"
+						style="margin-right:10px; border:2px solid #6c7a91; background:white; color:black; border-radius:20px; padding:5px 15px;">
+						Cancel
+					</button>
+					<button type="button" class="custom-tab-btn yes-btn"
+						style="background:#6c7a91; color:white; border:none; border-radius:20px; padding:5px 20px;">
+						Yes
+					</button>
+				</div>
 			</div>
+		</div>
+	</div>
 </body>
-<script>
+<script th:src="@{/js/brf-grid.js}"></script>
+
+<script th:inline="javascript">
 	$(document).ready(function () {
-		$('#BRFdet').DataTable({
-			"paging": true,
-			"pageLength": 100,
-			"lengthChange": false,
-			"searching": false,
-			"ordering": false,
-			"autoWidth": false,
-			"language": {
-				"search": "Search:"
-			}
+		var table = $('#reportdetails').DataTable({
+			scrollY: "550px",
+			scrollX: true,
+			scrollCollapse: true,
+			autoWidth: false,
+			// Server-side pages (Previous / Next) take over when pagination is YES
+			paging: /*[[${pagination != 'YES'}]]*/ true,
+			searching: true,
+			lengthChange: false,
+			ordering: true,
+			pageLength: 100,
+			order: [],
+			columnDefs: [
+				{width: "60px", orderable: false, targets: 0},
+				{width: "150px", targets: 1},
+				{width: "300px", targets: 7}
+			],
+			dom: '<"d-flex justify-content-between align-items-center mb-2"f p>t'
 		});
+
+		$(window).on('resize', function () {
+			table.columns.adjust().draw(false);
+		});
+
+		setTimeout(function () {
+			table.columns.adjust().draw(false);
+		}, 500);
 	});
 </script>
-<!-- <script>
-									  $(document).ready(function () {
-									    $('#BRFvalidation').DataTable({
-									      "paging": true,
-									      "info": false,       // turn off "Showing x of y"
-									      "searching": false,  // turn off search
-									      "ordering": false,   // turn off ordering
-									      "lengthChange": false // hide "Show x entries"
-									    });
-									  });
-									</script> -->
 
 <style>
-	#BRFdet td {
-		border: 1px solid #ccc;
-		padding: 8px;
+	.dataTables_scrollHeadInner,
+	.dataTables_scrollHeadInner table,
+	.dataTables_scrollBody table,
+	table.dataTable {
+		width: 100% !important;
 	}
 
-	#BRFdet {
-		border-collapse: collapse;
-		width: 100%;
+	#reportdetails {
+		table-layout: fixed !important;
 	}
-</style>
 
+	#reportdetails th,
+	#reportdetails td {
+		white-space: nowrap;
+	}
 
-<style>
-	/* Your existing CSS - this is the correct approach */
+	#reportdetails td:nth-child(5),
+	.dataTables_scrollHeadInner table th:nth-child(5) {
+		text-align: right !important;
+		padding-right: 10px !important;
+	}
+
 	.scrollable-table-container {
-		/* This is the key: it creates the scroll context */
-		max-height: 620px;
-		/* Or a suitable height like 80vh for responsive design */
+		max-height: 590px;
 		overflow-y: auto;
+		overflow-x: hidden;
 		border: 1px solid #ccc;
 	}
 
-	/* Your existing sticky header CSS, targeting the tr elements within the thead */
 	.scrollable-table-container thead tr:nth-child(1) {
 		position: sticky;
 		top: 0;
@@ -2896,53 +2995,21 @@ PURPOSE		: BRFREPORT
 	.scrollable-table-container thead tr:nth-child(2) {
 		position: sticky;
 		top: 36px;
-		/* adjust based on row height */
 		background-color: #b3b6b9;
 		z-index: 4;
 	}
 
-
-
 	.scrollable-table-container thead tr:nth-child(3) {
 		position: sticky;
 		top: 72px;
-		/* Adjust based on row height */
 		background-color: #b3b6b9;
 		z-index: 3;
 	}
 
-	.scrollable-table-container thead tr:nth-child(4) {
-		position: sticky;
-		top: 100px;
-		/* Adjust based on row height */
-		background-color: #b3b6b9;
-		z-index: 2;
-	}
-
-	.scrollable-table-container thead tr:nth-child(5) {
-		position: sticky;
-		top: 135px;
-		/* Adjust based on row height */
-		background-color: #b3b6b9;
-		z-index: 1;
-	}
-</style>
-
-
-<style>
-	.inner {
-		max-height: 600px;
-		/* Adjust height as needed */
-		overflow: auto;
-		border: 1px solid #dee2e6;
-	}
-
-	/* Sticky thead */
 	#reports thead th {
 		position: sticky;
 		top: 0;
 		background-color: #f8f9fa;
-		/* Match Bootstrap thead-light */
 		z-index: 2;
 	}
 
@@ -2950,12 +3017,6 @@ PURPOSE		: BRFREPORT
 		text-align: right !important;
 		float: right !important;
 		width: auto;
-		margin-top: 10px;
-	}
-
-	/* Ensure info text (e.g., "Showing 1 to X") stays on the left */
-	div.dataTables_wrapper div.dataTables_info {
-		float: left !important;
 		margin-top: 10px;
 	}
 
@@ -2975,68 +3036,6 @@ PURPOSE		: BRFREPORT
 	.page-link:hover {
 		color: #2a4a5c;
 	}
-
-	.form-select {
-		display: inline-block;
-		width: auto;
-	}
-
-	/* Add pointer cursor on hover */
-	.clickable-cell {
-		cursor: pointer;
-		background-color: transparent;
-		/* keep normal */
-	}
-
-	/* Optional: highlight cell on hover */
-	.clickable-cell:hover {
-		background-color:
-			#e4e0d7;
-	}
-	
-	.table-cell tbody td:hover {
-	        background-color: #e4e0d7; /* Hover color for cell */
-	        cursor: pointer;           /* Optional: pointer cursor */
-	    }
-	    
-	    .table-bordered td, 
-	.table-bordered th {
-	     border: 1px solid #000 !important;
-	}
 </style>
-<script th:inline="javascript">
-				  $(document).ready(function () {
-				    var table = $('#reportdetails').DataTable({
-				      scrollY: "550px",
-				      scrollX: true,
-				      scrollCollapse: true,
-				      autoWidth: false,
-				      paging: true,
-				      searching: true,
-				      lengthChange: false,
-				      ordering: true,
-				      pageLength: 100,
-				      fixedHeader: true, // ✅ You can simply set it to true
-					  // ✅ Column width settings
-					  order: [],
-					   columnDefs: [
-					     { width: "60px",orderable: false, targets: 0 },   // Edit icon column
-					     { width: "150px", targets: 1 }  ,  // S No column
-						 { width: "300px", targets: 7 }    // S No column
-					   ],
 
-				      dom: '<"d-flex justify-content-between align-items-center mb-2"f p>t'
-				    });
-
-				    // ✅ Fix alignment on resize / zoom
-				    $(window).on('resize', function () {
-				      table.columns.adjust().draw(false);
-				    });
-
-				    // ✅ Fix initial misalignment if loaded at non-100% zoom
-				    setTimeout(function () {
-				      table.columns.adjust().draw(false);
-				    }, 500);
-				  });
-				</script>
 </html>

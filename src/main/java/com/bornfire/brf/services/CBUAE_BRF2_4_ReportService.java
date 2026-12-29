@@ -45,9 +45,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronizationAdapter;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.web.servlet.ModelAndView;
+import javax.servlet.http.HttpServletRequest;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Component
 @Service
@@ -155,18 +158,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 
 
 			if (rowId != null && columnId != null) {
-				//T1Dt1 = BRF1_1_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId, dateformat.parse(todate));
-				String sql = "SELECT * FROM CBUAE_BRF2_4_DETAILTABLE WHERE report_date =  ? AND ROW_ID = ? AND COLUMN_ID= ? ";
-				T1Dt1 = jdbcTemplate.queryForList(sql, todate,rowId, columnId,version);
+				String sql = "SELECT * FROM CBUAE_BRF2_4_DETAILTABLE WHERE REPORT_DATE = ? AND ROW_ID = ? AND COLUMN_ID = ?";
+				T1Dt1 = jdbcTemplate.queryForList(sql, d1, rowId, columnId);
 			} else {
-				//T1Dt1 = BRF1_1_DETAIL_Repo.getdatabydateList(dateformat.parse(todate),currentPage,pageSize);
-				//totalPages = BRF1_1_DETAIL_Repo.getdatacount(dateformat.parse(todate));
-				String sql = "SELECT * FROM CBUAE_BRF2_4_DETAILTABLE " + "WHERE REPORT_DATE = ? "
-						+ "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
-				T1Dt1 = jdbcTemplate.queryForList(sql, dateformat.parse(todate), currentPage, pageSize);
-				String sql2 = "select count(*) from CBUAE_BRF2_4_DETAILTABLE where REPORT_DATE= ? ";
-				totalPages=jdbcTemplate.queryForObject(sql2,Integer.class, dateformat.parse(todate));
-				mv.addObject("pagination","YES");
+				String sql = "SELECT * FROM CBUAE_BRF2_4_DETAILTABLE WHERE REPORT_DATE = ? ORDER BY ACCT_NUMBER";
+				T1Dt1 = jdbcTemplate.queryForList(sql, d1);
 			}
 
 			mv.addObject("reportdetails", T1Dt1);
@@ -192,6 +188,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 		mv.addObject("menu", reportId);
 		return mv;
 	}
+	
 	private <T> T getVal(Map<String, Object> record, String columnName, Class<T> type) {
 	    Object value = record.get(columnName);
 	    return value == null ? null : type.cast(value);
@@ -305,7 +302,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					    cell4.setCellValue(getVal(record, "R0030_analy_by_cur_us_dollar", Number.class).doubleValue());
 					    cell4.setCellStyle(numberStyle);
 					}else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -316,11 +313,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					 * if (getVal(record, "R0030_analy_by_cur_euro", Number.class) != null) {
 					 * cell5.setCellValue(getVal(record, "R0030_analy_by_cur_euro", Number.class).doubleValue());
 					 */
-						if (getVal(record, "getR0030_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0030_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0030_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0030_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -328,44 +325,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					//row12
 					// Column G 
 					Cell cell6 = row.createCell(6);
-				   if (getVal(record, "getR0030_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0030_analy_by_cur_swiss_franc", Number.class).doubleValue());
+				   if (getVal(record, "R0030_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0030_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					//row12
 					// Column H
 					Cell cell7 = row.createCell(7);
-					if (getVal(record, "getR0030_analy_by_cur_uk_sterling", Number.class) != null) {
-						cell7.setCellValue(getVal(record, "getR0030_analy_by_cur_uk_sterling", Number.class).doubleValue());
+					if (getVal(record, "R0030_analy_by_cur_uk_sterling", Number.class) != null) {
+						cell7.setCellValue(getVal(record, "R0030_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 					//row12
 					// Column I 
 					Cell cell8 = row.createCell(8);
-						if (getVal(record, "getR0030_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0030_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0030_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0030_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					//row12
 					// Column J 
 					Cell cell9 = row.createCell(9);
-						if (getVal(record, "getR0030_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0030_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0030_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0030_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -373,44 +370,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					//row12
 					// Column K 
 					Cell cell10 = row.createCell(10);
-						if (getVal(record, "getR0030_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0030_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0030_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0030_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 					//row12
 					// Column L
 					Cell cell11 = row.createCell(11);
-						if (getVal(record, "getR0030_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0030_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0030_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0030_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					//row12
 					// Column M
 					Cell cell12 = row.createCell(12);
-						if (getVal(record, "getR0030_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0030_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0030_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0030_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 					//row12
 					// Column N
 					Cell cell13 = row.createCell(13);
-						if (getVal(record, "getR0030_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0030_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0030_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0030_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -418,22 +415,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					//row12
 					// Column O
 					Cell cell14 = row.createCell(14);
-						if (getVal(record, "getR0030_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0030_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0030_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0030_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 					//row12
 					// Column P
 					Cell cell15 = row.createCell(15);
-						if (getVal(record, "getR0030_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0030_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0030_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0030_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -445,11 +442,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0040_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0040_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0040_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -457,11 +454,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0040_analy_by_cur_euro", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0040_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0040_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -469,44 +466,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0040_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0040_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0040_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0040_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0040_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0040_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0040_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0040_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0040_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0040_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0040_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0040_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -514,44 +511,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0040_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0040_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0040_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0040_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0040_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0040_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0040_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0040_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0040_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0040_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0040_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0040_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -559,22 +556,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0040_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0040_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0040_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0040_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0040_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0040_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0040_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -586,11 +583,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0050_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0050_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0050_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -598,11 +595,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0050_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0050_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0050_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -610,44 +607,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0050_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0050_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0050_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0050_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0050_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0050_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0050_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0050_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0050_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0050_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0050_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0050_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -655,44 +652,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0050_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0050_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0050_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0050_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0050_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0050_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0050_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0050_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0050_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0050_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0050_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0050_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -700,22 +697,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0050_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0050_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0050_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0050_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0050_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0050_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0050_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -727,11 +724,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0070_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0070_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0070_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -739,11 +736,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0070_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0070_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0070_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -751,44 +748,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0070_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0070_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0070_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0070_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0070_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0070_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0070_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0070_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0070_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0070_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0070_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0070_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -796,44 +793,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0070_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0070_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0070_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0070_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0070_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0070_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0070_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0070_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0070_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0070_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0070_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0070_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -841,22 +838,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0070_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0070_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0070_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0070_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0070_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0070_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0070_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -868,11 +865,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0080_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0080_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0080_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -880,11 +877,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0080_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0080_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0080_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -892,44 +889,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0080_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0080_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0080_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0080_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0080_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0080_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0080_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0080_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0080_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0080_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0080_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0080_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -937,44 +934,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0080_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0080_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0080_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0080_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0080_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0080_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0080_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0080_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0080_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0080_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0080_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0080_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -982,22 +979,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0080_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0080_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0080_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0080_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0080_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0080_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0080_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1008,11 +1005,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0090_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0090_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0090_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1020,11 +1017,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0090_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0090_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0090_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1032,44 +1029,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0090_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0090_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0090_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0090_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0090_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0090_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0090_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0090_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0090_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0090_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0090_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0090_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1077,44 +1074,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0090_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0090_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0090_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0090_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0090_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0090_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0090_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0090_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0090_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0090_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0090_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0090_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1122,22 +1119,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0090_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0090_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0090_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0090_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0090_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0090_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0090_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1149,11 +1146,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0110_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0110_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0110_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1161,11 +1158,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0110_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0110_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0110_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1173,44 +1170,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0110_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0110_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0110_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0110_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0110_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0110_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0110_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0110_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0110_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0110_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0110_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0110_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1218,44 +1215,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0110_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0110_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0110_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0110_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0110_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0110_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0110_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0110_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0110_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0110_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0110_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0110_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1263,22 +1260,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0110_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0110_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0110_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0110_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0110_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0110_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0110_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1290,11 +1287,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0120_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0120_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0120_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1302,11 +1299,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0120_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0120_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0120_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1314,44 +1311,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0120_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0120_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0120_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0120_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0120_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0120_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0120_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0120_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0120_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0120_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0120_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0120_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1359,44 +1356,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0120_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0120_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0120_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0120_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0120_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0120_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0120_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0120_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0120_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0120_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0120_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0120_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1404,22 +1401,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0120_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0120_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0120_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0120_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0120_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0120_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0120_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1431,11 +1428,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0130_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0130_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0130_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1443,11 +1440,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0130_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0130_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0130_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1455,44 +1452,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0130_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0130_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0130_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0130_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0130_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0130_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0130_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0130_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0130_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0130_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0130_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0130_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1500,44 +1497,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0130_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0130_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0130_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0130_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0130_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0130_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0130_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0130_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0130_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0130_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0130_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0130_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1545,22 +1542,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0130_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0130_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0130_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0130_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0130_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0130_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0130_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1572,11 +1569,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0150_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0150_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0150_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1584,11 +1581,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0150_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0150_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0150_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1596,44 +1593,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0150_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0150_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0150_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0150_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0150_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0150_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0150_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0150_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0150_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0150_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0150_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0150_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1641,44 +1638,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0150_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0150_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0150_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0150_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0150_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0150_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0150_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0150_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0150_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0150_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0150_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0150_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1686,22 +1683,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0150_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0150_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0150_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0150_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0150_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0150_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0150_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1713,11 +1710,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0160_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0160_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0160_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1725,11 +1722,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0160_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0160_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0160_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1737,44 +1734,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0160_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0160_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0160_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0160_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0160_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0160_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0160_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0160_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0160_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0160_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0160_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0160_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1782,44 +1779,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0160_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0160_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0160_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0160_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0160_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0160_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0160_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0160_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0160_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0160_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0160_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0160_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1827,22 +1824,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0160_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0160_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0160_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0160_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0160_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0160_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0160_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1854,11 +1851,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0170_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0170_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0170_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1866,11 +1863,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0170_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0170_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0170_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1878,44 +1875,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0170_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0170_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0170_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0170_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0170_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0170_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0170_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0170_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0170_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0170_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0170_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0170_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1923,44 +1920,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0170_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0170_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0170_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0170_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0170_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0170_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0170_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0170_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0170_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0170_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0170_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0170_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1968,22 +1965,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0170_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0170_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0170_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0170_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0170_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0170_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0170_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1996,11 +1993,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0180_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0180_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0180_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0180_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2008,11 +2005,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0180_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0180_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0180_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0180_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2024,7 +2021,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 							cell6.setCellValue(getVal(record, "R0180_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -2035,7 +2032,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell7.setCellValue(getVal(record, "R0180_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -2046,7 +2043,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell8.setCellValue(getVal(record, "R0180_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -2057,7 +2054,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell9.setCellValue(getVal(record, "R0180_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2069,7 +2066,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell10.setCellValue(getVal(record, "R0180_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -2080,7 +2077,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell11.setCellValue(getVal(record, "R0180_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -2091,7 +2088,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell12.setCellValue(getVal(record, "R0180_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -2102,7 +2099,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell13.setCellValue(getVal(record, "R0180_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2114,7 +2111,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell14.setCellValue(getVal(record, "R0180_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -2125,7 +2122,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell15.setCellValue(getVal(record, "R0180_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2141,7 +2138,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell4.setCellValue(getVal(record, "R0220_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2149,11 +2146,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0220_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0220_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0220_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2161,44 +2158,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0220_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0220_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0220_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0220_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0220_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0220_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0220_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0220_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0220_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0220_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0220_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0220_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2206,44 +2203,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0220_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0220_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0220_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0220_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0220_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0220_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0220_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0220_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0220_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0220_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0220_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0220_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2251,22 +2248,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0220_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0220_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0220_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0220_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0220_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0220_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0220_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2279,11 +2276,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0230_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0230_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0230_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2291,11 +2288,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0230_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0230_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0230_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2303,44 +2300,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0230_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0230_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0230_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0230_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0230_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0230_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0230_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0230_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0230_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0230_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0230_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0230_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2348,44 +2345,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0230_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0230_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0230_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0230_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0230_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0230_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0230_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0230_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0230_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0230_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0230_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0230_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2393,22 +2390,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0230_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0230_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0230_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0230_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0230_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0230_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0230_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2420,11 +2417,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0240_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0240_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0240_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2432,11 +2429,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0240_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0240_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0240_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2444,44 +2441,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0240_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0240_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0240_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0240_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0240_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0240_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0240_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0240_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0240_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0240_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0240_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0240_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2489,44 +2486,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0240_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0240_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0240_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0240_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0240_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0240_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0240_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0240_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0240_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0240_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0240_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0240_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2534,22 +2531,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0240_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0240_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0240_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0240_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0240_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0240_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0240_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2561,11 +2558,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0260_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0260_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0260_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2573,11 +2570,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0260_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0260_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0260_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2585,44 +2582,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0260_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0260_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0260_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0260_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0260_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0260_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0260_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0260_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0260_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0260_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0260_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0260_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2630,44 +2627,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0260_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0260_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0260_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0260_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0260_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0260_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0260_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0260_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0260_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0260_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0260_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0260_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2675,22 +2672,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0260_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0260_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0260_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0260_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0260_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0260_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0260_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2701,11 +2698,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0270_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0270_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0270_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2713,11 +2710,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0270_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0270_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0270_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2725,44 +2722,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0270_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0270_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0270_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0270_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0270_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0270_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0270_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0270_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0270_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0270_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0270_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0270_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2770,44 +2767,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0270_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0270_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0270_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0270_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0270_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0270_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0270_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0270_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0270_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0270_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0270_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0270_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2815,22 +2812,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0270_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0270_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0270_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0270_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0270_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0270_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0270_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2842,11 +2839,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0280_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0280_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0280_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2854,11 +2851,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0280_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0280_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0280_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2866,44 +2863,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0280_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0280_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0280_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0280_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0280_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0280_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0280_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0280_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0280_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0280_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0280_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0280_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2911,44 +2908,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0280_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0280_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0280_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0280_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0280_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0280_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0280_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0280_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0280_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0280_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0280_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0280_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2956,22 +2953,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0280_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0280_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0280_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0280_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0280_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0280_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0280_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2982,11 +2979,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0300_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0300_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0300_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2994,11 +2991,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0300_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0300_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0300_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3006,44 +3003,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0300_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0300_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0300_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0300_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0300_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0300_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0300_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0300_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0300_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0300_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0300_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0300_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3051,44 +3048,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0300_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0300_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0300_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0300_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0300_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0300_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0300_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0300_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0300_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0300_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0300_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0300_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3096,22 +3093,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0300_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0300_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0300_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0300_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0300_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0300_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0300_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3123,11 +3120,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0310_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0310_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0310_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3135,11 +3132,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0310_analy_by_cur_euro", Number.class) != null) {
-							cell5.setCellValue(getVal(record, "getR0310_analy_by_cur_euro", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0310_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3147,44 +3144,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0310_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0310_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0310_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0310_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0310_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0310_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0310_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0310_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0310_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0310_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0310_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0310_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3192,44 +3189,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0310_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0310_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0310_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0310_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0310_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0310_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0310_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0310_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0310_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
 				
 					// Column N
 					 cell13 = row.createCell(13);
-						if (getVal(record, "getR0310_analy_by_cur_saudi_riyal", Number.class) != null) {
-							cell13.setCellValue(getVal(record, "getR0310_analy_by_cur_saudi_riyal", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_saudi_riyal", Number.class) != null) {
+							cell13.setCellValue(getVal(record, "R0310_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3237,22 +3234,22 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column O
 					 cell14 = row.createCell(14);
-						if (getVal(record, "getR0310_analy_by_cur_other_fgn_currencies", Number.class) != null) {
-							cell14.setCellValue(getVal(record, "getR0310_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_other_fgn_currencies", Number.class) != null) {
+							cell14.setCellValue(getVal(record, "R0310_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
 				
 					// Column P
 					 cell15 = row.createCell(15);
-						if (getVal(record, "getR0310_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0310_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
+						if (getVal(record, "R0310_analy_by_cur_oth_indivi_fgn_curr", Number.class) != null) {
+							cell15.setCellValue(getVal(record, "R0310_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3264,11 +3261,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column E
 					 cell4 = row.createCell(4);
-						if (getVal(record, "getR0320_analy_by_cur_us_dollar", Number.class) != null) {
-							cell4.setCellValue(getVal(record, "getR0320_analy_by_cur_us_dollar", Number.class).doubleValue());
+						if (getVal(record, "R0320_analy_by_cur_us_dollar", Number.class) != null) {
+							cell4.setCellValue(getVal(record, "R0320_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3276,11 +3273,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column F 
 					 cell5 = row.createCell(5);
-						if (getVal(record, "getR0320_analy_by_cur_euro", Number.class) != null) {
-							cell15.setCellValue(getVal(record, "getR0320_analy_by_cur_euro", Number.class).doubleValue());
-						cell15.setCellStyle(numberStyle);
+						if (getVal(record, "R0320_analy_by_cur_euro", Number.class) != null) {
+							cell5.setCellValue(getVal(record, "R0320_analy_by_cur_euro", Number.class).doubleValue());
+						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3288,44 +3285,44 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 					
 					// Column G 
 					 cell6 = row.createCell(6);
-						if (getVal(record, "getR0320_analy_by_cur_swiss_franc", Number.class) != null) {
-							cell6.setCellValue(getVal(record, "getR0320_analy_by_cur_swiss_franc", Number.class).doubleValue());
+						if (getVal(record, "R0320_analy_by_cur_swiss_franc", Number.class) != null) {
+							cell6.setCellValue(getVal(record, "R0320_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
 					
 					// Column H
 					 cell7 = row.createCell(7);
-						if (getVal(record, "getR0320_analy_by_cur_uk_sterling", Number.class) != null) {
-							cell7.setCellValue(getVal(record, "getR0320_analy_by_cur_uk_sterling", Number.class).doubleValue());
+						if (getVal(record, "R0320_analy_by_cur_uk_sterling", Number.class) != null) {
+							cell7.setCellValue(getVal(record, "R0320_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
 				
 					// Column I 
 					 cell8 = row.createCell(8);
-						if (getVal(record, "getR0320_analy_by_cur_chinese_yuan", Number.class) != null) {
-							cell8.setCellValue(getVal(record, "getR0320_analy_by_cur_chinese_yuan", Number.class).doubleValue());
+						if (getVal(record, "R0320_analy_by_cur_chinese_yuan", Number.class) != null) {
+							cell8.setCellValue(getVal(record, "R0320_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
 					
 					// Column J 
 					 cell9 = row.createCell(9);
-						if (getVal(record, "getR0320_analy_by_cur_japanese_yen", Number.class) != null) {
-							cell9.setCellValue(getVal(record, "getR0320_analy_by_cur_japanese_yen", Number.class).doubleValue());
+						if (getVal(record, "R0320_analy_by_cur_japanese_yen", Number.class) != null) {
+							cell9.setCellValue(getVal(record, "R0320_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3333,33 +3330,33 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				
 					// Column K 
 					 cell10 = row.createCell(10);
-						if (getVal(record, "getR0320_analy_by_cur_bahraini_dinar", Number.class) != null) {
-							cell10.setCellValue(getVal(record, "getR0320_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0320_analy_by_cur_bahraini_dinar", Number.class) != null) {
+							cell10.setCellValue(getVal(record, "R0320_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
 				
 					// Column L
 					 cell11 = row.createCell(11);
-						if (getVal(record, "getR0320_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
-							cell11.setCellValue(getVal(record, "getR0320_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
+						if (getVal(record, "R0320_analy_by_cur_kuwaiti_dinar", Number.class) != null) {
+							cell11.setCellValue(getVal(record, "R0320_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
 					
 					// Column M
 					 cell12 = row.createCell(12);
-						if (getVal(record, "getR0320_analy_by_cur_qatari_ryal", Number.class) != null) {
-							cell12.setCellValue(getVal(record, "getR0320_analy_by_cur_qatari_ryal", Number.class).doubleValue());
+						if (getVal(record, "R0320_analy_by_cur_qatari_ryal", Number.class) != null) {
+							cell12.setCellValue(getVal(record, "R0320_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3370,7 +3367,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell13.setCellValue(getVal(record, "R0320_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3382,7 +3379,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell14.setCellValue(getVal(record, "R0320_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3393,7 +3390,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell15.setCellValue(getVal(record, "R0320_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3409,7 +3406,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell4.setCellValue(getVal(record, "R0340_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3421,7 +3418,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell5.setCellValue(getVal(record, "R0340_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3433,7 +3430,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell6.setCellValue(getVal(record, "R0340_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3444,7 +3441,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell7.setCellValue(getVal(record, "R0340_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3455,7 +3452,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell8.setCellValue(getVal(record, "R0340_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3466,7 +3463,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell9.setCellValue(getVal(record, "R0340_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3478,7 +3475,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell10.setCellValue(getVal(record, "R0340_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3489,7 +3486,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell11.setCellValue(getVal(record, "R0340_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3500,7 +3497,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell12.setCellValue(getVal(record, "R0340_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3511,7 +3508,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell13.setCellValue(getVal(record, "R0340_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3523,7 +3520,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell14.setCellValue(getVal(record, "R0340_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3534,7 +3531,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell15.setCellValue(getVal(record, "R0340_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3551,7 +3548,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell4.setCellValue(getVal(record, "R0350_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3563,7 +3560,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell5.setCellValue(getVal(record, "R0350_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3575,7 +3572,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell6.setCellValue(getVal(record, "R0350_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3586,7 +3583,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell7.setCellValue(getVal(record, "R0350_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3597,7 +3594,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell8.setCellValue(getVal(record, "R0350_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3608,7 +3605,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell9.setCellValue(getVal(record, "R0350_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3620,7 +3617,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell10.setCellValue(getVal(record, "R0350_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3631,7 +3628,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell11.setCellValue(getVal(record, "R0350_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3642,7 +3639,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell12.setCellValue(getVal(record, "R0350_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3653,7 +3650,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell13.setCellValue(getVal(record, "R0350_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3665,7 +3662,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell14.setCellValue(getVal(record, "R0350_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3676,7 +3673,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell15.setCellValue(getVal(record, "R0350_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3692,7 +3689,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell4.setCellValue(getVal(record, "R0360_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3704,7 +3701,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell5.setCellValue(getVal(record, "R0360_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3716,7 +3713,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell6.setCellValue(getVal(record, "R0360_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3727,7 +3724,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell7.setCellValue(getVal(record, "R0360_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3738,7 +3735,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell8.setCellValue(getVal(record, "R0360_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3749,7 +3746,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell9.setCellValue(getVal(record, "R0360_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3761,7 +3758,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell10.setCellValue(getVal(record, "R0360_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3772,7 +3769,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell11.setCellValue(getVal(record, "R0360_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3783,7 +3780,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell12.setCellValue(getVal(record, "R0360_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3794,7 +3791,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell13.setCellValue(getVal(record, "R0360_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3806,7 +3803,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell14.setCellValue(getVal(record, "R0360_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3817,7 +3814,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell15.setCellValue(getVal(record, "R0360_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3833,7 +3830,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell4.setCellValue(getVal(record, "R0370_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3845,7 +3842,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell5.setCellValue(getVal(record, "R0370_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3857,7 +3854,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell6.setCellValue(getVal(record, "R0370_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3868,7 +3865,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell7.setCellValue(getVal(record, "R0370_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3879,7 +3876,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell8.setCellValue(getVal(record, "R0370_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3890,7 +3887,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell9.setCellValue(getVal(record, "R0370_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3902,7 +3899,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell10.setCellValue(getVal(record, "R0370_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3913,7 +3910,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell11.setCellValue(getVal(record, "R0370_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3924,7 +3921,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell12.setCellValue(getVal(record, "R0370_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3935,7 +3932,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell13.setCellValue(getVal(record, "R0370_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3947,7 +3944,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell14.setCellValue(getVal(record, "R0370_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3958,7 +3955,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell15.setCellValue(getVal(record, "R0370_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3973,7 +3970,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell4.setCellValue(getVal(record, "R0400_analy_by_cur_us_dollar", Number.class).doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
+
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3985,7 +3982,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell5.setCellValue(getVal(record, "R0400_analy_by_cur_euro", Number.class).doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
+
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3997,7 +3994,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell6.setCellValue(getVal(record, "R0400_analy_by_cur_swiss_franc", Number.class).doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
+
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -4008,7 +4005,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell7.setCellValue(getVal(record, "R0400_analy_by_cur_uk_sterling", Number.class).doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
+
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -4019,7 +4016,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell8.setCellValue(getVal(record, "R0400_analy_by_cur_chinese_yuan", Number.class).doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
+
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -4030,7 +4027,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell9.setCellValue(getVal(record, "R0400_analy_by_cur_japanese_yen", Number.class).doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
+
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -4042,7 +4039,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell10.setCellValue(getVal(record, "R0400_analy_by_cur_bahraini_dinar", Number.class).doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
+
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -4053,7 +4050,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell11.setCellValue(getVal(record, "R0400_analy_by_cur_kuwaiti_dinar", Number.class).doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
+
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -4064,7 +4061,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell12.setCellValue(getVal(record, "R0400_analy_by_cur_qatari_ryal", Number.class).doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
+
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -4075,7 +4072,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell13.setCellValue(getVal(record, "R0400_analy_by_cur_saudi_riyal", Number.class).doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
+
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -4087,7 +4084,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell14.setCellValue(getVal(record, "R0400_analy_by_cur_other_fgn_currencies", Number.class).doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
+
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -4098,7 +4095,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 						cell15.setCellValue(getVal(record, "R0400_analy_by_cur_oth_indivi_fgn_curr", Number.class).doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
+
 						cell15.setCellStyle(textStyle);
 					}
 										
@@ -4215,9 +4212,9 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 	        // Get data
 	        Date parsedToDate = new SimpleDateFormat("dd/MM/yyyy").parse(todate);
 	        //List<CBUAE_BRF2_4_Detail_Entity> reportData = BRF2_4_DETAIL_Repo.getdatabydateList(parsedToDate);
-	    	List<Map<String, Object>> reportData = new ArrayList<Map<String, Object>>();
-			String sql = "SELECT * FROM CBUAE_BRF1_1_DETAILTABLE " + "WHERE REPORT_DATE = ? ";
-			reportData = jdbcTemplate.queryForList(sql, parsedToDate);
+	        String sql = "SELECT * FROM CBUAE_BRF2_4_DETAILTABLE WHERE REPORT_DATE = ? ORDER BY ACCT_NUMBER";
+	        List<Map<String, Object>> reportData = jdbcTemplate.queryForList(sql, parsedToDate);
+	        logger.info("BRF2_4 detail download: todate={}, rows={}", todate, reportData.size());
 	        if (reportData != null && !reportData.isEmpty()) {
 	            int rowIndex = 1;
 	        	for (Map<String, Object> item : reportData) {
@@ -4269,33 +4266,50 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 	    }
 	}
 
+	// Used by BRF2_4.html to load the record for the edit screen. reportDate is dd-MM-yyyy.
+	public Map<String, Object> getDetailRecord(String acctNo, String reportDate) {
+		try {
+			Date date = new SimpleDateFormat("dd-MM-yyyy").parse(reportDate);
+			String sql = "SELECT * FROM CBUAE_BRF2_4_DETAILTABLE WHERE REPORT_DATE = ? AND ACCT_NUMBER = ?";
+			List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, date, acctNo);
+			logger.info("BRF2_4 edit lookup: acctNo={}, reportDate={}, rows={}", acctNo, reportDate, rows.size());
+			return rows.isEmpty() ? null : rows.get(0);
+		} catch (Exception e) {
+			logger.error("Error loading BRF2_4 record for edit", e);
+			return null;
+		}
+	}
+
 	public ModelAndView getViewOrEditPage(String acctNo, String formMode, String reportDate) {
 		ModelAndView mv = new ModelAndView("BRF/BRF2_4");
 		try {
 			if (acctNo != null) {
 				// CBUAE_BRF1_1_Detail_Entity brf1Entity =
 				// BRF1_1_DETAIL_Repo.findByAcctNumber(acctNo);
-				System.out.println("Report Date : " + reportDate);
+				System.out.println("BRF2_4 edit: acctNo=" + acctNo + ", reportDate=" + reportDate);
 				SimpleDateFormat inputFormat = new SimpleDateFormat("dd-MM-yyyy");
 				Date date = inputFormat.parse(reportDate);
-				String finalDateString = dateformat.format(date);
-
+				
 				// CBUAE_BRF1_1_Detail_Entity existing =
 				// BRF1_1_DETAIL_Repo.findByAcctNumber(acctNo);
-				Map<String, Object> existing;
+				Map<String, Object> existing = null;
 				String sql = "SELECT *  FROM CBUAE_BRF2_4_DETAILTABLE  WHERE report_date = ? AND ACCT_NUMBER = ? ";
-				existing = jdbcTemplate.queryForMap(sql, finalDateString, acctNo);
+				List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, date, acctNo);
+				if (!rows.isEmpty()) {
+					existing = rows.get(0);
+				}
 				if (existing != null && getVal(existing, "REPORT_DATE", Date.class) != null) {
 					String formattedDate = new SimpleDateFormat("dd/MM/yyyy")
 							.format(getVal(existing, "REPORT_DATE", Date.class));
 					mv.addObject("asondate", formattedDate);
 				}
-				mv.addObject("BRF1", existing);
+				mv.addObject("BRF2_4", existing);
 			}
 		} catch (Exception e) {
 			logger.error("Error updating detail record", e);
 			e.printStackTrace();
 		}
+		mv.addObject("reportid", "BRF2_4");
 		mv.addObject("displaymode", "edit");
 		mv.addObject("formmode", formMode != null ? formMode : "edit");
 		return mv;
@@ -4314,13 +4328,14 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 			logger.info("Received update for ACCT_NO: {} and Report Date {}", acctNo,reportDateStr);
 			SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd");
 			Date date = inputFormat.parse(reportDateStr);
-	        String finalDateString = dateformat.format(date);
+	        java.sql.Date sqlReportDate = new java.sql.Date(date.getTime());
 	        
 			//CBUAE_BRF1_1_Detail_Entity existing = BRF1_1_DETAIL_Repo.findByAcctNumber(acctNo);
 			Map<String, Object> existing;
 			String sql = "SELECT *  FROM CBUAE_BRF2_4_DETAILTABLE  WHERE report_date = ? AND ACCT_NUMBER = ? ";
-			existing = jdbcTemplate.queryForMap(sql, finalDateString,acctNo);
-			
+			List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, sqlReportDate, acctNo);
+			existing = rows.isEmpty() ? null : rows.get(0);
+
 			if (existing == null) {
 				logger.warn("No record found for ACCT_NO: {}", acctNo);
 				return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Record not found for update.");
@@ -4349,8 +4364,8 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 			int rowsAffected = 0;
 			if (balanceStr != null && !balanceStr.isEmpty()) {
 				BigDecimal newBalance = new BigDecimal(balanceStr);
-				if (getVal(existing, "AcctBalanceInAed", BigDecimal.class) == null
-						||getVal(existing, "AcctBalanceInAed", BigDecimal.class).compareTo(newBalance.setScale(3, RoundingMode.HALF_UP)) != 0) {
+				if (getVal(existing, "ACCT_BALANCE_IN_AED", BigDecimal.class) == null
+						||getVal(existing, "ACCT_BALANCE_IN_AED", BigDecimal.class).compareTo(newBalance.setScale(3, RoundingMode.HALF_UP)) != 0) {
 					updateBalance = newBalance;
 					isChanged = true;
 					logger.info("Provision updated to {}", newBalance);
@@ -4358,10 +4373,10 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 			}
 			if (isChanged) {
 				sql = "UPDATE CBUAE_BRF2_4_DETAILTABLE SET ACCT_BALANCE_IN_AED = ? WHERE REPORT_DATE = ? AND ACCT_NUMBER = ? ";
-                rowsAffected = jdbcTemplate.update(sql,updateBalance, finalDateString,acctNo);
+                rowsAffected = jdbcTemplate.update(sql,updateBalance, sqlReportDate,acctNo);
                 System.out.println("Detail Table rows update : "+rowsAffected);
                 sql = "UPDATE CBUAE_BRF2_4_SUMMARYTABLE SET ENTITY_FLG = 'N' WHERE REPORT_DATE = ?";
-                rowsAffected = jdbcTemplate.update(sql, finalDateString);
+                rowsAffected = jdbcTemplate.update(sql, sqlReportDate);
                 System.out.println("Summary Table rows update : "+rowsAffected);
                 
 				//BRF1_1_DETAIL_Repo.save(existing);
@@ -4371,20 +4386,11 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 				String formattedDate = new SimpleDateFormat("dd-MM-yyyy")
 						.format(new SimpleDateFormat("yyyy-MM-dd").parse(reportDateStr));
 
-				// Run summary procedure after commit
-				TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
-					@Override
-					public void afterCommit() {
-						try {
-							logger.info("Transaction committed — calling CBUAE_BRF1_1_SUMMARY_PROCEDURE({})",
-									formattedDate);
-							jdbcTemplate.update("BEGIN CBUAE_BRF1_1_SUMMARY_PROCEDURE(?); END;", formattedDate);
-							logger.info("Procedure executed successfully after commit.");
-						} catch (Exception e) {
-							logger.error("Error executing procedure after commit", e);
-						}
-					}
-				});
+				// Run the summary procedure in the same transaction, so it sees the new balance
+				// and its changes are committed together with the detail update
+				logger.info("Calling CBUAE_BRF2_4_SUMMARY_PROCEDURE({})", formattedDate);
+				jdbcTemplate.update("BEGIN CBUAE_BRF2_4_SUMMARY_PROCEDURE(?); END;", formattedDate);
+				logger.info("CBUAE_BRF2_4_SUMMARY_PROCEDURE finished");
 
 				return ResponseEntity.ok("Record updated successfully!");
 			} else {
@@ -4393,7 +4399,9 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_4_Report
 			}
 
 		} catch (Exception e) {
-			logger.error("Error updating M_PLL record", e);
+			logger.error("Error updating BRF2_4 record", e);
+			// undo the detail update if anything (including the procedure) failed
+			TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
 			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
 					.body("Error updating record: " + e.getMessage());
 		}
