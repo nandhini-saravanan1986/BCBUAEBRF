@@ -1366,213 +1366,213 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row107
-					row = sheet.getRow(106);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0990_year_to_date() != null) {
-						cell4.setCellValue(record.getR0990_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-										// row109
-					row = sheet.getRow(108);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1010_year_to_date() != null) {
-						cell4.setCellValue(record.getR1010_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row110
-					row = sheet.getRow(109);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1020_year_to_date() != null) {
-						cell4.setCellValue(record.getR1020_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row111
-					row = sheet.getRow(110);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1030_year_to_date() != null) {
-						cell4.setCellValue(record.getR1030_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row112
-					row = sheet.getRow(111);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1040_year_to_date() != null) {
-						cell4.setCellValue(record.getR1040_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row113
-					row = sheet.getRow(112);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1050_year_to_date() != null) {
-						cell4.setCellValue(record.getR1050_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row114
-					row = sheet.getRow(113);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1060_year_to_date() != null) {
-						cell4.setCellValue(record.getR1060_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row115
-					row = sheet.getRow(114);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1070_year_to_date() != null) {
-						cell4.setCellValue(record.getR1070_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row116
-					row = sheet.getRow(115);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1080_year_to_date() != null) {
-						cell4.setCellValue(record.getR1080_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row117
-					row = sheet.getRow(116);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1090_year_to_date() != null) {
-						cell4.setCellValue(record.getR1090_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row118
-					row = sheet.getRow(117);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1100_year_to_date() != null) {
-						cell4.setCellValue(record.getR1100_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row119
-					row = sheet.getRow(118);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1110_year_to_date() != null) {
-						cell4.setCellValue(record.getR1110_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row120
-					row = sheet.getRow(119);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1120_year_to_date() != null) {
-						cell4.setCellValue(record.getR1120_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row121
-					row = sheet.getRow(120);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1130_year_to_date() != null) {
-						cell4.setCellValue(record.getR1130_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row122
-					row = sheet.getRow(121);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1140_year_to_date() != null) {
-						cell4.setCellValue(record.getR1140_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row124
-					row = sheet.getRow(123);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1160_year_to_date() != null) {
-						cell4.setCellValue(record.getR1160_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
+//					// row107
+//					row = sheet.getRow(106);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR0990_year_to_date() != null) {
+//						cell4.setCellValue(record.getR0990_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//										// row109
+//					row = sheet.getRow(108);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1010_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1010_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row110
+//					row = sheet.getRow(109);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1020_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1020_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row111
+//					row = sheet.getRow(110);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1030_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1030_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row112
+//					row = sheet.getRow(111);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1040_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1040_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row113
+//					row = sheet.getRow(112);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1050_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1050_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row114
+//					row = sheet.getRow(113);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1060_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1060_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row115
+//					row = sheet.getRow(114);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1070_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1070_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row116
+//					row = sheet.getRow(115);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1080_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1080_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row117
+//					row = sheet.getRow(116);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1090_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1090_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row118
+//					row = sheet.getRow(117);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1100_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1100_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row119
+//					row = sheet.getRow(118);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1110_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1110_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row120
+//					row = sheet.getRow(119);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1120_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1120_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row121
+//					row = sheet.getRow(120);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1130_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1130_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row122
+//					row = sheet.getRow(121);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1140_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1140_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row124
+//					row = sheet.getRow(123);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1160_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1160_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
 
 				}
 				workbook.getCreationHelper().createFormulaEvaluator().evaluateAll();
@@ -2709,213 +2709,213 @@ public class CBUAE_BRF1_3_ReportService {
 						cell4.setCellStyle(textStyle);
 					}
 
-					// row107
-					row = sheet.getRow(106);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR0990_year_to_date() != null) {
-						cell4.setCellValue(record.getR0990_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-										// row109
-					row = sheet.getRow(108);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1010_year_to_date() != null) {
-						cell4.setCellValue(record.getR1010_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row110
-					row = sheet.getRow(109);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1020_year_to_date() != null) {
-						cell4.setCellValue(record.getR1020_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row111
-					row = sheet.getRow(110);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1030_year_to_date() != null) {
-						cell4.setCellValue(record.getR1030_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row112
-					row = sheet.getRow(111);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1040_year_to_date() != null) {
-						cell4.setCellValue(record.getR1040_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row113
-					row = sheet.getRow(112);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1050_year_to_date() != null) {
-						cell4.setCellValue(record.getR1050_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row114
-					row = sheet.getRow(113);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1060_year_to_date() != null) {
-						cell4.setCellValue(record.getR1060_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row115
-					row = sheet.getRow(114);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1070_year_to_date() != null) {
-						cell4.setCellValue(record.getR1070_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row116
-					row = sheet.getRow(115);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1080_year_to_date() != null) {
-						cell4.setCellValue(record.getR1080_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row117
-					row = sheet.getRow(116);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1090_year_to_date() != null) {
-						cell4.setCellValue(record.getR1090_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row118
-					row = sheet.getRow(117);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1100_year_to_date() != null) {
-						cell4.setCellValue(record.getR1100_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row119
-					row = sheet.getRow(118);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1110_year_to_date() != null) {
-						cell4.setCellValue(record.getR1110_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row120
-					row = sheet.getRow(119);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1120_year_to_date() != null) {
-						cell4.setCellValue(record.getR1120_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row121
-					row = sheet.getRow(120);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1130_year_to_date() != null) {
-						cell4.setCellValue(record.getR1130_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row122
-					row = sheet.getRow(121);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1140_year_to_date() != null) {
-						cell4.setCellValue(record.getR1140_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-
-					// row124
-					row = sheet.getRow(123);
-
-					// Column E
-					cell4 = row.createCell(4);
-					if (record.getR1160_year_to_date() != null) {
-						cell4.setCellValue(record.getR1160_year_to_date().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
+//					// row107
+//					row = sheet.getRow(106);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR0990_year_to_date() != null) {
+//						cell4.setCellValue(record.getR0990_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//										// row109
+//					row = sheet.getRow(108);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1010_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1010_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row110
+//					row = sheet.getRow(109);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1020_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1020_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row111
+//					row = sheet.getRow(110);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1030_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1030_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row112
+//					row = sheet.getRow(111);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1040_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1040_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row113
+//					row = sheet.getRow(112);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1050_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1050_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row114
+//					row = sheet.getRow(113);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1060_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1060_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row115
+//					row = sheet.getRow(114);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1070_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1070_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row116
+//					row = sheet.getRow(115);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1080_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1080_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row117
+//					row = sheet.getRow(116);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1090_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1090_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row118
+//					row = sheet.getRow(117);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1100_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1100_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row119
+//					row = sheet.getRow(118);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1110_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1110_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row120
+//					row = sheet.getRow(119);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1120_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1120_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row121
+//					row = sheet.getRow(120);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1130_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1130_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row122
+//					row = sheet.getRow(121);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1140_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1140_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
+//
+//					// row124
+//					row = sheet.getRow(123);
+//
+//					// Column E
+//					cell4 = row.createCell(4);
+//					if (record.getR1160_year_to_date() != null) {
+//						cell4.setCellValue(record.getR1160_year_to_date().doubleValue());
+//						cell4.setCellStyle(numberStyle);
+//					} else {
+//						cell4.setCellValue("");
+//						cell4.setCellStyle(textStyle);
+//					}
 
 				}
 				workbook.getCreationHelper().createFormulaEvaluator().evaluateAll();
@@ -3052,8 +3052,10 @@ public class CBUAE_BRF1_3_ReportService {
 			return bos.toByteArray();
 
 		} catch (Exception e) {
-			logger.error("Error generating BRF1_3 Detail Excel", e);
-			return new byte[0];
+//			logger.error("Error generating BRF1_3 Detail Excel", e);
+//			
+//			return new byte[0];
+			throw new IllegalStateException("Error generating BRF1_3 Detail Excel", e);
 		}
 	}
 
@@ -3179,8 +3181,10 @@ public class CBUAE_BRF1_3_ReportService {
 			return bos.toByteArray();
 
 		} catch (Exception e) {
-			logger.error("Error generating BRF1_3 Archival Detail Excel", e);
-			return new byte[0];
+//			logger.error("Error generating BRF1_3 Archival Detail Excel", e);
+//			return new byte[0];
+			
+			throw new IllegalStateException("Error generating BRF1_3 Archival Detail Excel", e);
 		}
 	}
 	

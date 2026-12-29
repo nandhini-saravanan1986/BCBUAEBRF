@@ -13,7 +13,8 @@ PURPOSE		: BRFREPORT
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 
 	<!-- CSS -->
-	<link rel="stylesheet" type="text/css" th:href="@{/webjars/bootstrap/4.3.1/css/bootstrap.min.css}">
+	<script th:src="@{/webjars/bootstrap/5.3.0/js/bootstrap.bundle.min.js}"></script>
+	<link th:href="@{/webjars/bootstrap/5.3.0/css/bootstrap.min.css}" rel="stylesheet" />
 	<link rel="stylesheet" type="text/css" th:href="@{/webjars/font-awesome/5.9.0/css/all.min.css}">
 	<link rel="stylesheet" type="text/css" th:href="@{/webjars/jquery-ui/1.12.1/jquery-ui.min.css}">
 	<link rel="stylesheet" type="text/css" th:href="@{/webjars/datatables/1.10.19/css/jquery.dataTables.min.css}">
@@ -308,6 +309,11 @@ PURPOSE		: BRFREPORT
 		.table-bordered th {
 			border: 1px solid #000 !important;
 		}
+		.form-control:read-only {
+		    background-color: #e9ecef !important;
+		    opacity: 1;
+		    cursor: not-allowed; /* Optional: shows a 'stop' symbol on hover */
+		}
 	</style>
 
 
@@ -331,14 +337,14 @@ PURPOSE		: BRFREPORT
 
 
 		function home() {
-			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static', keyboard: false});
-			loader.show();
+			$("#loader").modal("toggle");
 			location.href = 'Dashboard'
 		}
 
 		function back() {
 			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static', keyboard: false});
 			loader.show();
+
 			window.history.back();
 		}
 
@@ -381,11 +387,277 @@ PURPOSE		: BRFREPORT
 
 		}
 	</script>
+
 	<script th:inline="javascript">
-		/*<![CDATA[*/
-		const reportId = /*[[${reportid}]]*/ null;
-		/*]]>*/
+		function showvalidations() {
+			$('#loader').modal('show');
+			location.href = /*[[@{/BRFValidations(rptcode=${reportid},todate=${todate})}]]*/ '';
+		}
 	</script>
+
+	<script>
+
+		function activateTab(tabName) {
+			// Remove 'active' from all buttons
+			document.querySelectorAll('.custom-tab-btn').forEach(btn => {
+				btn.classList.remove('active');
+			});
+
+			// Add 'active' to selected button
+			if (tabName === 'summary') {
+				document.getElementById('custom-tab-btnSummary').classList.add('active');
+			} else if (tabName === 'Details') {
+				document.getElementById('custom-tab-btnDetails').classList.add('active');
+			}
+		}
+
+		window.onload = function () {
+			/* setTimeout(function() {
+				var selectedTab = document.getElementById("selectedTab").value;
+				alert(selectedTab);
+				activateTab(selectedTab);
+			}, 10000); */ // 10,000 milliseconds = 10 seconds
+
+			var selectedTab = document.getElementById("selectedTab").value;
+			activateTab(selectedTab);
+		};
+
+
+		function downloadfile(button) {
+			var reportid = button.getAttribute('data-reportid');
+			var asondate = button.getAttribute('data-asondate');
+			var fromdate = button.getAttribute('data-fromdate');
+			var todate = button.getAttribute('data-todate');
+			var currency = button.getAttribute('data-currency');
+			var subreportid = button.getAttribute('data-subreportid');
+			var secid = button.getAttribute('data-secid');
+			var dtltype = button.getAttribute('data-dtltype');
+			var filename = button.getAttribute('data-filename');
+			var type = button.getAttribute('data-type');
+			var version = button.getAttribute('data-version');
+
+
+			// Progress is shown on the button, because the loader dialog can stay open after a download
+			var icon = button.querySelector('i');
+			button.disabled = true;
+			icon.className = 'fas fa-spinner fa-spin';
+
+			$.ajax({
+				url: './downloadExcel?reportid=' + reportid +
+					'&fromdate=' + fromdate +
+					'&asondate=' + asondate +
+					'&todate=' + todate +
+					'&currency=' + currency +
+					'&subreportid=' + subreportid +
+					'&secid=' + secid +
+					'&filename=' + filename +
+					'&type=' + type +
+					'&version=' + version,
+				type: 'GET',
+				xhrFields: {
+					responseType: 'blob'
+				},
+				success: function (data) {
+
+					if (data && data.size > 100) {
+						const blob = new Blob([data], {type: 'application/vnd.ms-excel'});
+						const url = window.URL.createObjectURL(blob);
+						const a = document.createElement('a');
+						a.style.display = 'none';
+						a.href = url;
+						a.download = type === 'ARCHIVAL' ? filename.replace('.xls', '_' + version + '.xls') : filename;
+						document.body.appendChild(a);
+						a.click();
+						window.URL.revokeObjectURL(url);
+						document.body.removeChild(a);
+
+						showResultModal('Success', a.download + ' downloaded successfully.');
+					} else {
+						showResultModal('Information', 'No data was available to create a download.');
+					}
+				},
+				error: function (jqXHR, textStatus, errorThrown) {
+					console.error("Download failed:", textStatus, errorThrown);
+					showResultModal('Error', 'An error occurred while downloading the file. Please try again.');
+				},
+				complete: function () {
+					button.disabled = false;
+					icon.className = 'fa fa-download';
+				}
+			});
+		}
+
+		function closemodel() {
+			$('#alert').modal('hide');
+			$('#resultModal').modal('hide');
+
+		}
+
+		function showResultModal(title, message) {
+			// Set the text for the modal elements
+			$('#resultModalLabel').text(title);
+			$('#resultModalBody').text(message);
+
+			// Show the modal
+			$('#resultModal').modal('show');
+		}
+
+	</script>
+
+	<script>
+
+		// Kept in memory, so a page reload never leaves a request stuck as "Processing"
+		const pendingReports = new Set();
+
+		function startReport(button) {
+			const filename = button.getAttribute('data-filename');
+			const fromdate = button.getAttribute('data-fromdate');
+			const todate = button.getAttribute('data-todate');
+			const currency = button.getAttribute('data-currency');
+			const dtltype = button.getAttribute('data-dtltype');
+			const type = button.getAttribute('data-type');
+			const version = button.getAttribute('data-version');
+
+			// XSSFWorkbook produces .xlsx
+			const downloadName = filename + (type === 'ARCHIVAL' ? '_' + version : '') + '.xlsx';
+
+			if (pendingReports.has(downloadName)) {
+				showResultModal('BRF', 'Download request already Processing...');
+				return;
+			}
+			pendingReports.add(downloadName);
+			showResultModal('BRF', 'Download request Processing...');
+
+			const downloadUrl = '/BRF/Reports/startreport' +
+				'?filename=' + encodeURIComponent(filename) +
+				'&fromdate=' + encodeURIComponent(fromdate) +
+				'&todate=' + encodeURIComponent(todate) +
+				'&currency=' + encodeURIComponent(currency) +
+				'&dtltype=' + encodeURIComponent(dtltype) +
+				'&type=' + encodeURIComponent(type) +
+				'&version=' + encodeURIComponent(version);
+
+			fetch(downloadUrl)
+				.then(res => {
+					if (!res.ok) throw new Error('HTTP ' + res.status);
+					return res.text();
+				})
+				.then(jobId => checkReport(jobId, downloadName))
+				.catch(error => reportFailed(downloadName, error));
+		}
+
+		function checkReport(jobId, downloadName) {
+			fetch('/BRF/Reports/checkreport?jobId=' + encodeURIComponent(jobId))
+				.then(res => {
+					if (!res.ok) throw new Error('HTTP ' + res.status);
+					return res.text();
+				})
+				.then(status => {
+					if (status === "READY") {
+						pendingReports.delete(downloadName);
+						downloadDetailfile(jobId, downloadName);
+					} else if (status === "PROCESSING") {
+						setTimeout(() => checkReport(jobId, downloadName), 5000);
+					} else {
+						pendingReports.delete(downloadName);
+						showResultModal('BRF', 'No data was available to create a download.');
+					}
+				})
+				.catch(error => reportFailed(downloadName, error));
+		}
+
+		function reportFailed(downloadName, error) {
+			console.error('Download failed:', error);
+			pendingReports.delete(downloadName);
+			showResultModal('BRF', 'An error occurred while downloading the file. Please try again.');
+		}
+
+
+
+		function downloadDetailfile(jobId, filename) {
+
+			//$('#loader').modal('show');
+
+			$.ajax({
+				url: '/BRF/Reports/downloaddetailExcel?jobId=' + jobId +
+					'&filename=' + filename,
+				type: 'GET',
+				xhrFields: {
+					responseType: 'blob'
+				},
+				success: function (data) {
+					$('#loader').modal('hide');
+
+					if (data && data.size > 100) {
+						const blob = new Blob([data], {type: 'application/vnd.ms-excel'});
+						const url = window.URL.createObjectURL(blob);
+						const a = document.createElement('a');
+						a.style.display = 'none';
+						a.href = url;
+						a.download = filename;
+						document.body.appendChild(a);
+						a.click();
+						window.URL.revokeObjectURL(url);
+						document.body.removeChild(a);
+
+						showResultModal('Success', filename + ' downloaded successfully.');
+					} else {
+						showResultModal('Information', 'No data was available to create a download.');
+					}
+				},
+				error: function (jqXHR, textStatus, errorThrown) {
+					$('#loader').modal('hide');
+					console.error("Download failed:", textStatus, errorThrown);
+					showResultModal('Error', 'An error occurred while downloading the file. Please try again.');
+				}
+			});
+		}
+
+		
+
+	</script>
+
+	<script th:inline="javascript">
+
+		function showdetailsbyRowAndColumn(a) {
+			var rowId = a.getAttribute('RowId');
+			var columnId = a.getAttribute('ColumnId');
+			var cellValue = a.textContent || a.innerText;
+
+			if (cellValue !== '0') {
+				// Set dynamic message
+				document.getElementById("cellresultModalLabel").innerText =
+					"Do you want to open details for Row: " + rowId + " and Column: " + columnId + "?";
+
+				// Show custom modal
+				$('#cellresultModal').modal('show');
+
+				// Handle Yes button
+				document.querySelector('.yes-btn').onclick = function () {
+					$('#cellresultModal').modal('hide');
+					const loader = bootstrap.Modal.getOrCreateInstance(document.getElementById('loader'), {
+						backdrop: 'static',
+						keyboard: false
+					});
+					$('#loader').modal('show');
+
+					var Callurl = /*[[@{'/Reports/' + ${reportid} + '/Details'(asondate=${asondate}, fromdate=${fromdate}, todate=${todate}, currency=${currency}, dtltype=${dtltype},type=${type},version=${version})}]]*/ "";
+					Callurl += "&filter=" + encodeURIComponent(rowId + "," + columnId);
+
+					location.href = Callurl;
+				};
+			} else {
+				showResultModal("Alert", "No Records available for this selected cell.");
+			}
+		}
+
+
+	</script>
+	<script th:inline="javascript">
+		    /*<![CDATA[*/
+		    const reportId = /*[[${reportid}]]*/ null;
+		    /*]]>*/
+		</script>
 
 	<script>
 		function openBRF1_3Detail(elem, mode) {
@@ -408,8 +680,8 @@ PURPOSE		: BRFREPORT
 
 		}
 	</script>
-	<script>
-		function submitBRF1_3Update() {
+		<script>
+				function submitBRF1_3Update() {
 			const formData = $('#DetailForm').serialize(); // Ensure correct form ID
 
 			// ✅ Store the previous page URL
@@ -461,267 +733,6 @@ PURPOSE		: BRFREPORT
 		}
 
 	</script>
-	<script>
-
-		function activateTab(tabName) {
-			// Remove 'active' from all buttons
-			document.querySelectorAll('.custom-tab-btn').forEach(btn => {
-				btn.classList.remove('active');
-			});
-
-			// Add 'active' to selected button
-			if (tabName === 'summary') {
-				document.getElementById('custom-tab-btnSummary').classList.add('active');
-			} else if (tabName === 'Details') {
-				document.getElementById('custom-tab-btnDetails').classList.add('active');
-			}
-		}
-
-		window.onload = function () {
-			/* setTimeout(function() {
-				var selectedTab = document.getElementById("selectedTab").value;
-				alert(selectedTab);
-				activateTab(selectedTab);
-			}, 10000); */ // 10,000 milliseconds = 10 seconds
-
-			var selectedTab = document.getElementById("selectedTab").value;
-			activateTab(selectedTab);
-		};
-
-
-		function downloadfile(button) {
-			var reportid = button.getAttribute('data-reportid');
-			var asondate = button.getAttribute('data-asondate');
-			var fromdate = button.getAttribute('data-fromdate');
-			var todate = button.getAttribute('data-todate');
-			var currency = button.getAttribute('data-currency');
-			var subreportid = button.getAttribute('data-subreportid');
-			var secid = button.getAttribute('data-secid');
-			var dtltype = button.getAttribute('data-dtltype');
-			var filename = button.getAttribute('data-filename');
-			var type = button.getAttribute('data-type');
-			var version = button.getAttribute('data-version');
-
-
-			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static', keyboard: false});
-			loader.show();
-
-			$.ajax({
-				url: './downloadExcel?reportid=' + reportid +
-					'&fromdate=' + fromdate +
-					'&asondate=' + asondate +
-					'&todate=' + todate +
-					'&currency=' + currency +
-					'&subreportid=' + subreportid +
-					'&secid=' + secid +
-					'&filename=' + filename +
-					'&type=' + type +
-					'&version=' + version,
-				type: 'GET',
-				xhrFields: {
-					responseType: 'blob'
-				},
-				success: function (data) {
-					$('#loader').modal('hide');
-
-					if (data && data.size > 100) {
-						const blob = new Blob([data], {type: 'application/vnd.ms-excel'});
-						const url = window.URL.createObjectURL(blob);
-						const a = document.createElement('a');
-						a.style.display = 'none';
-						a.href = url;
-						a.download = filename;
-						document.body.appendChild(a);
-						a.click();
-						window.URL.revokeObjectURL(url);
-						document.body.removeChild(a);
-
-						showResultModal('Success', filename + ' downloaded successfully.');
-					} else {
-						showResultModal('Information', 'No data was available to create a download.');
-					}
-				},
-				error: function (jqXHR, textStatus, errorThrown) {
-					$('#loader').modal('hide');
-					console.error("Download failed:", textStatus, errorThrown);
-					showResultModal('Error', 'An error occurred while downloading the file. Please try again.');
-				}
-			});
-		}
-
-		function editRecord() {
-			showResultModal('Alert', 'Development in progress');
-
-		}
-		function closemodel() {
-			$('#alert').modal('hide');
-			$('#resultModal').modal('hide');
-
-		}
-
-		function showResultModal(title, message) {
-			// Set the text for the modal elements
-			$('#resultModalLabel').text(title);
-			$('#resultModalBody').text(message);
-
-			// Show the modal
-			$('#resultModal').modal('show');
-		}
-
-	</script>
-	<style>
-		.table-bordered>:not(caption)>*>* {
-			border-width: 1px var(--bs-border-width) !important;
-		}
-	</style>
-	<script>
-
-
-
-		function startReport(button) {
-			const alertMsg = document.getElementById("alertMessage");
-			const filename = button.getAttribute('data-filename');
-			const fromdate = button.getAttribute('data-fromdate');
-			const todate = button.getAttribute('data-todate');
-			const currency = button.getAttribute('data-currency');
-			const dtltype = button.getAttribute('data-dtltype');
-			const type = button.getAttribute('data-type');
-			const version = button.getAttribute('data-version');
-			const sessionfilename = sessionStorage.getItem("filename");
-
-			if (sessionfilename == filename) {
-				alertMsg.innerHTML = 'Download request already Processing...';
-				showAlert();
-				return;
-			}
-
-			alertMsg.innerHTML = 'Download request Processing...';
-			showAlert();
-
-			const baseUrl = '/BRF/Reports/startreport';
-			const downloadUrl = baseUrl +
-				'?filename=' + encodeURIComponent(filename) +
-				'&fromdate=' + encodeURIComponent(fromdate) +
-				'&todate=' + encodeURIComponent(todate) +
-				'&currency=' + encodeURIComponent(currency) +
-				'&dtltype=' + encodeURIComponent(dtltype) +
-				'&type=' + encodeURIComponent(type) +
-				'&version=' + encodeURIComponent(version);
-			fetch(downloadUrl)  // ✅ no invalid characters now
-				.then(res => res.text())
-				.then(jobId => {
-
-					alertMsg.innerHTML = 'Download request received...' + jobId;
-					showAlert();
-					sessionStorage.setItem("jobId", jobId);
-					sessionStorage.setItem("filename", filename);
-					checkReport(jobId);
-				});
-		}
-
-		function checkReport(jobId) {
-			const alertMsg = document.getElementById("alertMessage");
-			fetch('/BRF/Reports/checkreport?jobId=' + encodeURIComponent(jobId))
-				.then(res => res.text())
-				.then(status => {
-					if (status === "READY") {
-						alertMsg.innerHTML = 'Report is ready';
-						showAlert();
-						const filename = sessionStorage.getItem("filename");
-						downloadDetailfile(jobId, filename)
-						sessionStorage.removeItem("jobId");
-						sessionStorage.removeItem("filename");
-
-					} else if (status === "PROCESSING") {
-						alertMsg.innerHTML = 'Download Is Processing…';
-						showAlert();
-						setTimeout(() => checkReport(jobId), 5000);
-					}
-					else if (status === "ERROR") {
-						alertMsg.innerHTML = 'No data was available to create a download.';
-						showAlert();
-						sessionStorage.removeItem("jobId");
-						sessionStorage.removeItem("filename");
-					}
-				});
-		}
-
-
-
-		function downloadDetailfile(jobId, filename) {
-
-			//$('#loader').modal('show');
-
-			$.ajax({
-				url: '/BRF/Reports/downloaddetailExcel?jobId=' + jobId +
-					'&filename=' + filename,
-				type: 'GET',
-				xhrFields: {
-					responseType: 'blob'
-				},
-				success: function (data) {
-					$('#loader').modal('hide');
-
-					if (data && data.size > 100) {
-						const blob = new Blob([data], {type: 'application/vnd.ms-excel'});
-						const url = window.URL.createObjectURL(blob);
-						const a = document.createElement('a');
-						a.style.display = 'none';
-						a.href = url;
-						a.download = filename;
-						document.body.appendChild(a);
-						a.click();
-						window.URL.revokeObjectURL(url);
-						document.body.removeChild(a);
-
-						showResultModal('Success', filename + ' downloaded successfully.');
-					} else {
-						showResultModal('Information', 'No data was available to create a download.');
-					}
-				},
-				error: function (jqXHR, textStatus, errorThrown) {
-					$('#loader').modal('hide');
-					console.error("Download failed:", textStatus, errorThrown);
-					showResultModal('Error', 'An error occurred while downloading the file. Please try again.');
-				}
-			});
-		}
-
-
-
-	</script>
-
-
-	<script th:inline="javascript">
-		function showdetailsbyRowAndColumn(a) {
-			var rowId = a.getAttribute('RowId');
-			var columnId = a.getAttribute('ColumnId');
-			var cellValue = a.textContent || a.innerText;
-
-			if (cellValue !== '0') {
-				// Set dynamic message
-				document.getElementById("cellresultModalLabel").innerText =
-					"Do you want to open details for Row: " + rowId + " and Column: " + columnId + "?";
-
-				// Show custom modal
-				$('#cellresultModal').modal('show');
-
-				// Handle Yes button
-				document.querySelector('.yes-btn').onclick = function () {
-					$('#cellresultModal').modal('hide');
-					$('#loader').modal('show');
-
-					var Callurl = /*[[@{'/Reports/' + ${reportid} + '/Details'(asondate=${asondate}, fromdate=${fromdate}, todate=${todate}, currency=${currency}, dtltype=${dtltype},type=${type},version=${version})}]]*/ "";
-					Callurl += "&filter=" + encodeURIComponent(rowId + "," + columnId);
-
-					location.href = Callurl;
-				};
-			} else {
-				showResultModal("Alert", "No Records available for this selected cell.");
-			}
-		}
-	</script>
-
 </head>
 
 
@@ -744,26 +755,18 @@ PURPOSE		: BRFREPORT
 						</div>
 
 						<!-- Title -->
-						<h5
-							style="font-family: arial; font-size: 20px; padding-top:10px; font-weight: bold; color: white;">
-							INCOME STATEMENT - BRF 1.3 (AED 000)
-						</h5>
+						<h5>BRF 1.3 - Income Statement <small style="font-size: 14px; font-weight: 400;">(AED 000)</small></h5>
 					</div>
 
 					<div class="custom-tab-btn-group nav-buttons"
 						style="display: flex; color: white; align-items: center;">
-						<!-- 📅 Date -->
-						<span class="white-text"
-							style="color:white !important; font-size: 16px; margin-right: 20px;">Report Date:
-							<span th:text="${asondate}">2025-07-04</span>
-						</span>
+						<!-- Fixed: a report is available only for its last generated date -->
+						<div class="brf-date" th:if="${asondate != null and displaymode != null}">Report date <b th:text="${asondate}"></b></div>
 
 						<!-- Buttons -->
 						<input type="hidden" id="selectedTab" th:value="${displaymode}">
-						<button type="button" class="custom-tab-btn" id="custom-tab-btnSummary" onclick="showsummary();"
-							th:if="${displaymode == 'Details'}">Summary</button>
-						<button type="button" class="custom-tab-btn" id="custom-tab-btnDetails" onclick="showdetails();"
-							th:if="${displaymode == 'summary'}">Details</button>
+						
+						
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
 							th:if="${displaymode == 'summary'}" th:attr="data-reportid=${reportid}, 
                      data-asondate=${asondate}, 
@@ -774,7 +777,7 @@ PURPOSE		: BRFREPORT
                      data-filename='BRF1_3.xls',
                      data-type=${type},
                      data-version=${version}" onclick="downloadfile(this);">
-							<i class="fa fa-download"></i>
+							<i class="fa fa-download"></i> Download Excel
 						</button>
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
 							th:if="${displaymode == 'Details'}" onclick="startReport(this);" th:attr="
@@ -792,899 +795,939 @@ PURPOSE		: BRFREPORT
 				</div>
 
 
-				<div th:if="${displaymode == 'summary'}">
-<div class="row">
-<div class="col-sm-12">
-<div class="table-wrapper table-responsive scrollable-table-container" style="border-right: 1px solid #dee2e6;">
-<table class="sticky-header-table table table-bordered table-cell table-sm table-condensed" id="reports">
+				<div class="brf-tabs" th:if="${displaymode != null}">
+					<button type="button" class="brf-tab" id="custom-tab-btnSummary" onclick="showsummary();"
+						th:classappend="${displaymode == 'summary'} ? 'active'">Summary</button>
+					<button type="button" class="brf-tab" id="custom-tab-btnDetails" onclick="showdetails();"
+						th:classappend="${displaymode == 'Details'} ? 'active'">Details</button>
+					<button type="button" class="brf-tab" th:if="${type != 'ARCHIVAL'}" onclick="showvalidations();">Validations</button>
+				</div>
+
+				<div class="brf-empty" th:if="${displaymode == 'summary' and #lists.isEmpty(reportsummary)}">
+					No BRF 1.3 data for <span th:text="${asondate}"></span>.
+				</div>
+
+				<div th:if="${displaymode == 'summary' and !#lists.isEmpty(reportsummary)}">
+					<div class="row">
+						<div class="col-sm-12">
+							<div class="brf-grid-box">
+								<table class="table brf-grid" id="reports">
 <thead class="thead-light">
 	<tr style="background-color: #b3b6b9">
 		<th rowspan="2" style="text-align: center; background-color: #b3b6b9">ROW</th>
 		<th rowspan="2" style="text-align: center; background-color: #b3b6b9">ID</th>
-		<th rowspan="2" style="text-align: center; background-color: #b3b6b9">INCOME &amp; EXPENSE ITEMS</th>
-		<th style="text-align: center">Year to Date</th>
+		<th rowspan="2" style="text-align: center; background-color: #b3b6b9">Income &amp; Expense Items</th>
+		<th style="text-align: center; background-color: #b3b6b9">Year to Date</th>
 	</tr>
 	<tr style="background-color: #b3b6b9">
 		<th style="text-align: center; background-color: #b3b6b9">0010</th>
 	</tr>
 </thead>
 <tbody th:each="report : ${reportsummary}" style="font-family: Arial;">
-	<tr>
+
+	<!-- R0010 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0010</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">1</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0010_product}"></td>
-		<td th:text="${report.r0010_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">1</th>
+		<th th:text="${report.r0010_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0010_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0020 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0020</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.1</td>
-		<td style="padding-left: 20px; " th:text="${report.r0020_product}"></td>
-		<td th:text="${report.r0020_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0020', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.1</td>
+		<td th:text="${report.r0020_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0020', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0020_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0030 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0030</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.2</td>
-		<td style="padding-left: 20px; " th:text="${report.r0030_product}"></td>
-		<td th:text="${report.r0030_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0030', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.2</td>
+		<td th:text="${report.r0030_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0030', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0030_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0040 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0040</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.3</td>
-		<td style="padding-left: 20px; " th:text="${report.r0040_product}"></td>
-		<td th:text="${report.r0040_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0040', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.3</td>
+		<td th:text="${report.r0040_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0040', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0040_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0050 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0050</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.4</td>
-		<td style="padding-left: 20px; " th:text="${report.r0050_product}"></td>
-		<td th:text="${report.r0050_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0050', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.4</td>
+		<td th:text="${report.r0050_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0050', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0050_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0060 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0060</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">1.5</td>
-		<td style="padding-left: 20px; font-weight: bold;" th:text="${report.r0060_product}"></td>
-		<td th:text="${report.r0060_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.5</td>
+		<td th:text="${report.r0060_product}"></td>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0060_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0070 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0070</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.5.1</td>
-		<td style="padding-left: 40px; " th:text="${report.r0070_product}"></td>
-		<td th:text="${report.r0070_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0070', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.5.1</td>
+		<td th:text="${report.r0070_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0070', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0070_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0080 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0080</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.5.2</td>
-		<td style="padding-left: 40px; " th:text="${report.r0080_product}"></td>
-		<td th:text="${report.r0080_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0080', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.5.2</td>
+		<td th:text="${report.r0080_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0080', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0080_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0090 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0090</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.5.3</td>
-		<td style="padding-left: 40px; " th:text="${report.r0090_product}"></td>
-		<td th:text="${report.r0090_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0090', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.5.3</td>
+		<td th:text="${report.r0090_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0090', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0090_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0100 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0100</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.5.4</td>
-		<td style="padding-left: 40px; " th:text="${report.r0100_product}"></td>
-		<td th:text="${report.r0100_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0100', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.5.4</td>
+		<td th:text="${report.r0100_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0100', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0100_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0110 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0110</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.5.5</td>
-		<td style="padding-left: 40px; " th:text="${report.r0110_product}"></td>
-		<td th:text="${report.r0110_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0110', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.5.5</td>
+		<td th:text="${report.r0110_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0110', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0110_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0120 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0120</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.5.6</td>
-		<td style="padding-left: 40px; " th:text="${report.r0120_product}"></td>
-		<td th:text="${report.r0120_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0120', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.5.6</td>
+		<td th:text="${report.r0120_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0120', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0120_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0130 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0130</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.5.7</td>
-		<td style="padding-left: 40px; " th:text="${report.r0130_product}"></td>
-		<td th:text="${report.r0130_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0130', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.5.7</td>
+		<td th:text="${report.r0130_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0130', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0130_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0140 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0140</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.5.8</td>
-		<td style="padding-left: 40px; " th:text="${report.r0140_product}"></td>
-		<td th:text="${report.r0140_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0140', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.5.8</td>
+		<td th:text="${report.r0140_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0140', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0140_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0150 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0150</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.5.9</td>
-		<td style="padding-left: 40px; " th:text="${report.r0150_product}"></td>
-		<td th:text="${report.r0150_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0150', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.5.9</td>
+		<td th:text="${report.r0150_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0150', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0150_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0160 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0160</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">1.6</td>
-		<td style="padding-left: 20px; font-weight: bold;" th:text="${report.r0160_product}"></td>
-		<td th:text="${report.r0160_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.6</td>
+		<td th:text="${report.r0160_product}"></td>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0160_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0170 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0170</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.6.1</td>
-		<td style="padding-left: 40px; " th:text="${report.r0170_product}"></td>
-		<td th:text="${report.r0170_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0170', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.6.1</td>
+		<td th:text="${report.r0170_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0170', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0170_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0180 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0180</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.6.2</td>
-		<td style="padding-left: 40px; " th:text="${report.r0180_product}"></td>
-		<td th:text="${report.r0180_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0180', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.6.2</td>
+		<td th:text="${report.r0180_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0180', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0180_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0190 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0190</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.6.3</td>
-		<td style="padding-left: 40px; " th:text="${report.r0190_product}"></td>
-		<td th:text="${report.r0190_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0190', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.6.3</td>
+		<td th:text="${report.r0190_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0190', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0190_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0200 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0200</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.7</td>
-		<td style="padding-left: 20px; " th:text="${report.r0200_product}"></td>
-		<td th:text="${report.r0200_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0200', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.7</td>
+		<td th:text="${report.r0200_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0200', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0200_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0210 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0210</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.8</td>
-		<td style="padding-left: 20px; " th:text="${report.r0210_product}"></td>
-		<td th:text="${report.r0210_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0210', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.8</td>
+		<td th:text="${report.r0210_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0210', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0210_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0220 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0220</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">1.9</td>
-		<td style="padding-left: 20px; " th:text="${report.r0220_product}"></td>
-		<td th:text="${report.r0220_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0220', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">1.9</td>
+		<td th:text="${report.r0220_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0220', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0220_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0230 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0230</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">2</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0230_product}"></td>
-		<td th:text="${report.r0230_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">2</th>
+		<th th:text="${report.r0230_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0230_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0240 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0240</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">2.1</td>
-		<td style="padding-left: 20px; " th:text="${report.r0240_product}"></td>
-		<td th:text="${report.r0240_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0240', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.1</td>
+		<td th:text="${report.r0240_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0240', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0240_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0250 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0250</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">2.2</td>
-		<td style="padding-left: 20px; " th:text="${report.r0250_product}"></td>
-		<td th:text="${report.r0250_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0250', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.2</td>
+		<td th:text="${report.r0250_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0250', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0250_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0260 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0260</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">2.3</td>
-		<td style="padding-left: 20px; " th:text="${report.r0260_product}"></td>
-		<td th:text="${report.r0260_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0260', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.3</td>
+		<td th:text="${report.r0260_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0260', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0260_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0270 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0270</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">2.4</td>
-		<td style="padding-left: 20px; " th:text="${report.r0270_product}"></td>
-		<td th:text="${report.r0270_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0270', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.4</td>
+		<td th:text="${report.r0270_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0270', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0270_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0280 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0280</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">2.5</td>
-		<td style="padding-left: 20px; " th:text="${report.r0280_product}"></td>
-		<td th:text="${report.r0280_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0280', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.5</td>
+		<td th:text="${report.r0280_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0280', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0280_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0290 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0290</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">2.6</td>
-		<td style="padding-left: 20px; font-weight: bold;" th:text="${report.r0290_product}"></td>
-		<td th:text="${report.r0290_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.6</td>
+		<td th:text="${report.r0290_product}"></td>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0290_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0300 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0300</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">2.6.1</td>
-		<td style="padding-left: 40px; " th:text="${report.r0300_product}"></td>
-		<td th:text="${report.r0300_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0300', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.6.1</td>
+		<td th:text="${report.r0300_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0300', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0300_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0310 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0310</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">2.6.2</td>
-		<td style="padding-left: 40px; " th:text="${report.r0310_product}"></td>
-		<td th:text="${report.r0310_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0310', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.6.2</td>
+		<td th:text="${report.r0310_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0310', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0310_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0320 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0320</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">2.6.3</td>
-		<td style="padding-left: 40px; " th:text="${report.r0320_product}"></td>
-		<td th:text="${report.r0320_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0320', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.6.3</td>
+		<td th:text="${report.r0320_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0320', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0320_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0330 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0330</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">2.7</td>
-		<td style="padding-left: 20px; " th:text="${report.r0330_product}"></td>
-		<td th:text="${report.r0330_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0330', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.7</td>
+		<td th:text="${report.r0330_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0330', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0330_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0340 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0340</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">2.8</td>
-		<td style="padding-left: 20px; " th:text="${report.r0340_product}"></td>
-		<td th:text="${report.r0340_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0340', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">2.8</td>
+		<td th:text="${report.r0340_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0340', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0340_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0350 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0350</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">3</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0350_product}"></td>
-		<td th:text="${report.r0350_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">3</th>
+		<th th:text="${report.r0350_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0350_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0360 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0360</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">4</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0360_product}"></td>
-		<td th:text="${report.r0360_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">4</th>
+		<th th:text="${report.r0360_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0360_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0370 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0370</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">4.1</td>
-		<td style="padding-left: 20px; font-weight: bold;" th:text="${report.r0370_product}"></td>
-		<td th:text="${report.r0370_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.1</td>
+		<td th:text="${report.r0370_product}"></td>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0370_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0380 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0380</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">4.1.1</td>
-		<td style="padding-left: 40px; " th:text="${report.r0380_product}"></td>
-		<td th:text="${report.r0380_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0380', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.1.1</td>
+		<td th:text="${report.r0380_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0380', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0380_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0390 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0390</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">4.1.2</td>
-		<td style="padding-left: 40px; " th:text="${report.r0390_product}"></td>
-		<td th:text="${report.r0390_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0390', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.1.2</td>
+		<td th:text="${report.r0390_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0390', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0390_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0400 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0400</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">4.1.3</td>
-		<td style="padding-left: 40px; " th:text="${report.r0400_product}"></td>
-		<td th:text="${report.r0400_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0400', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.1.3</td>
+		<td th:text="${report.r0400_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0400', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0400_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0410 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0410</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">4.2</td>
-		<td style="padding-left: 20px; " th:text="${report.r0410_product}"></td>
-		<td th:text="${report.r0410_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0410', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.2</td>
+		<td th:text="${report.r0410_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0410', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0410_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0420 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0420</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">4.3</td>
-		<td style="padding-left: 20px; font-weight: bold;" th:text="${report.r0420_product}"></td>
-		<td th:text="${report.r0420_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.3</td>
+		<td th:text="${report.r0420_product}"></td>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0420_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0430 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0430</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">4.3.1</td>
-		<td style="padding-left: 40px; " th:text="${report.r0430_product}"></td>
-		<td th:text="${report.r0430_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0430', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.3.1</td>
+		<td th:text="${report.r0430_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0430', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0430_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0440 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0440</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">4.3.2</td>
-		<td style="padding-left: 40px; " th:text="${report.r0440_product}"></td>
-		<td th:text="${report.r0440_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0440', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.3.2</td>
+		<td th:text="${report.r0440_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0440', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0440_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0450 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0450</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">4.3.3</td>
-		<td style="padding-left: 40px; " th:text="${report.r0450_product}"></td>
-		<td th:text="${report.r0450_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0450', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.3.3</td>
+		<td th:text="${report.r0450_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0450', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0450_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0460 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0460</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">4.3.4</td>
-		<td style="padding-left: 40px; " th:text="${report.r0460_product}"></td>
-		<td th:text="${report.r0460_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0460', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.3.4</td>
+		<td th:text="${report.r0460_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0460', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0460_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0470 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0470</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">4.3.5</td>
-		<td style="padding-left: 40px; " th:text="${report.r0470_product}"></td>
-		<td th:text="${report.r0470_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0470', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">4.3.5</td>
+		<td th:text="${report.r0470_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0470', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0470_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0480 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0480</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">5</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0480_product}"></td>
-		<td th:text="${report.r0480_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">5</th>
+		<th th:text="${report.r0480_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0480_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0490 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0490</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">5.1</td>
-		<td style="padding-left: 20px; " th:text="${report.r0490_product}"></td>
-		<td th:text="${report.r0490_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0490', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">5.1</td>
+		<td th:text="${report.r0490_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0490', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0490_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0500 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0500</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">5.2</td>
-		<td style="padding-left: 20px; " th:text="${report.r0500_product}"></td>
-		<td th:text="${report.r0500_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0500', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">5.2</td>
+		<td th:text="${report.r0500_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0500', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0500_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0510 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0510</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">5.3</td>
-		<td style="padding-left: 20px; " th:text="${report.r0510_product}"></td>
-		<td th:text="${report.r0510_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0510', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">5.3</td>
+		<td th:text="${report.r0510_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0510', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0510_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0520 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0520</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">5.4</td>
-		<td style="padding-left: 20px; " th:text="${report.r0520_product}"></td>
-		<td th:text="${report.r0520_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0520', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">5.4</td>
+		<td th:text="${report.r0520_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0520', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0520_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0530 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0530</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">5.5</td>
-		<td style="padding-left: 20px; " th:text="${report.r0530_product}"></td>
-		<td th:text="${report.r0530_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0530', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">5.5</td>
+		<td th:text="${report.r0530_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0530', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0530_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0540 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0540</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">5.6</td>
-		<td style="padding-left: 20px; " th:text="${report.r0540_product}"></td>
-		<td th:text="${report.r0540_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0540', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">5.6</td>
+		<td th:text="${report.r0540_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0540', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0540_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0550 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0550</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">6.</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0550_product}"></td>
-		<td th:text="${report.r0550_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">6.</th>
+		<th th:text="${report.r0550_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0550_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0560 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0560</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">6.1</td>
-		<td style="padding-left: 20px; font-weight: bold;" th:text="${report.r0560_product}"></td>
-		<td th:text="${report.r0560_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">6.1</td>
+		<td th:text="${report.r0560_product}"></td>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0560_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0570 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0570</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">6.1.1</td>
-		<td style="padding-left: 40px; " th:text="${report.r0570_product}"></td>
-		<td th:text="${report.r0570_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0570', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">6.1.1</td>
+		<td th:text="${report.r0570_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0570', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0570_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0580 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0580</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">6.1.2</td>
-		<td style="padding-left: 40px; " th:text="${report.r0580_product}"></td>
-		<td th:text="${report.r0580_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0580', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">6.1.2</td>
+		<td th:text="${report.r0580_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0580', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0580_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0590 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0590</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">6.2</td>
-		<td style="padding-left: 20px; " th:text="${report.r0590_product}"></td>
-		<td th:text="${report.r0590_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0590', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">6.2</td>
+		<td th:text="${report.r0590_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0590', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0590_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0600 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0600</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">6.3</td>
-		<td style="padding-left: 20px; " th:text="${report.r0600_product}"></td>
-		<td th:text="${report.r0600_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0600', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">6.3</td>
+		<td th:text="${report.r0600_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0600', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0600_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0610 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0610</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">6.4</td>
-		<td style="padding-left: 20px; " th:text="${report.r0610_product}"></td>
-		<td th:text="${report.r0610_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0610', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">6.4</td>
+		<td th:text="${report.r0610_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0610', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0610_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0620 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0620</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">6.5</td>
-		<td style="padding-left: 20px; " th:text="${report.r0620_product}"></td>
-		<td th:text="${report.r0620_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0620', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">6.5</td>
+		<td th:text="${report.r0620_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0620', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0620_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0630 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0630</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">6.6</td>
-		<td style="padding-left: 20px; " th:text="${report.r0630_product}"></td>
-		<td th:text="${report.r0630_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0630', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">6.6</td>
+		<td th:text="${report.r0630_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0630', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0630_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0640 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0640</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">6.7</td>
-		<td style="padding-left: 20px; " th:text="${report.r0640_product}"></td>
-		<td th:text="${report.r0640_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0640', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">6.7</td>
+		<td th:text="${report.r0640_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0640', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0640_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0650 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0650</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">7</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0650_product}"></td>
-		<td th:text="${report.r0650_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">7</th>
+		<th th:text="${report.r0650_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0650_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0660 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0660</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">8</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0660_product}"></td>
-		<td th:text="${report.r0660_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">8</th>
+		<th th:text="${report.r0660_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0660_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0670 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0670</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.1</td>
-		<td style="padding-left: 20px; " th:text="${report.r0670_product}"></td>
-		<td th:text="${report.r0670_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0670', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.1</td>
+		<td th:text="${report.r0670_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0670', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0670_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0680 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0680</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.2</td>
-		<td style="padding-left: 20px; " th:text="${report.r0680_product}"></td>
-		<td th:text="${report.r0680_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0680', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.2</td>
+		<td th:text="${report.r0680_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0680', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0680_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0690 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0690</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.3</td>
-		<td style="padding-left: 20px; " th:text="${report.r0690_product}"></td>
-		<td th:text="${report.r0690_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0690', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.3</td>
+		<td th:text="${report.r0690_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0690', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0690_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0700 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0700</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.4</td>
-		<td style="padding-left: 20px; " th:text="${report.r0700_product}"></td>
-		<td th:text="${report.r0700_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0700', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.4</td>
+		<td th:text="${report.r0700_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0700', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0700_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0710 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0710</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.5</td>
-		<td style="padding-left: 20px; " th:text="${report.r0710_product}"></td>
-		<td th:text="${report.r0710_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0710', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.5</td>
+		<td th:text="${report.r0710_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0710', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0710_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0720 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0720</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.6</td>
-		<td style="padding-left: 20px; " th:text="${report.r0720_product}"></td>
-		<td th:text="${report.r0720_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0720', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.6</td>
+		<td th:text="${report.r0720_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0720', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0720_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0730 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0730</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.7</td>
-		<td style="padding-left: 20px; " th:text="${report.r0730_product}"></td>
-		<td th:text="${report.r0730_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0730', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.7</td>
+		<td th:text="${report.r0730_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0730', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0730_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0740 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0740</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.8</td>
-		<td style="padding-left: 20px; " th:text="${report.r0740_product}"></td>
-		<td th:text="${report.r0740_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0740', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.8</td>
+		<td th:text="${report.r0740_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0740', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0740_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0750 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0750</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">8.9</td>
-		<td style="padding-left: 20px; font-weight: bold;" th:text="${report.r0750_product}"></td>
-		<td th:text="${report.r0750_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.9</td>
+		<td th:text="${report.r0750_product}"></td>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0750_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0760 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0760</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.9.1</td>
-		<td style="padding-left: 40px; " th:text="${report.r0760_product}"></td>
-		<td th:text="${report.r0760_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0760', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.9.1</td>
+		<td th:text="${report.r0760_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0760', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0760_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0770 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0770</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.9.2</td>
-		<td style="padding-left: 40px; " th:text="${report.r0770_product}"></td>
-		<td th:text="${report.r0770_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0770', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.9.2</td>
+		<td th:text="${report.r0770_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0770', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0770_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0780 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0780</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">8.10</td>
-		<td style="padding-left: 20px; " th:text="${report.r0780_product}"></td>
-		<td th:text="${report.r0780_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0780', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">8.10</td>
+		<td th:text="${report.r0780_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0780', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0780_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0790 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0790</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">9</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0790_product}"></td>
-		<td th:text="${report.r0790_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">9</th>
+		<th th:text="${report.r0790_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0790_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0800 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0800</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">10</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0800_product}"></td>
-		<td th:text="${report.r0800_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">10</th>
+		<th th:text="${report.r0800_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0800_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0810 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0810</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.1</td>
-		<td style="padding-left: 20px; " th:text="${report.r0810_product}"></td>
-		<td th:text="${report.r0810_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0810', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.1</td>
+		<td th:text="${report.r0810_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0810', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0810_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0820 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0820</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.2</td>
-		<td style="padding-left: 20px; " th:text="${report.r0820_product}"></td>
-		<td th:text="${report.r0820_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0820', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.2</td>
+		<td th:text="${report.r0820_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0820', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0820_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0830 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0830</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.3</td>
-		<td style="padding-left: 20px; " th:text="${report.r0830_product}"></td>
-		<td th:text="${report.r0830_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0830', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.3</td>
+		<td th:text="${report.r0830_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0830', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0830_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0840 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0840</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.4</td>
-		<td style="padding-left: 20px; " th:text="${report.r0840_product}"></td>
-		<td th:text="${report.r0840_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0840', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.4</td>
+		<td th:text="${report.r0840_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0840', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0840_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0850 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0850</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.5</td>
-		<td style="padding-left: 20px; " th:text="${report.r0850_product}"></td>
-		<td th:text="${report.r0850_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0850', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.5</td>
+		<td th:text="${report.r0850_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0850', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0850_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0860 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0860</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.6</td>
-		<td style="padding-left: 20px; " th:text="${report.r0860_product}"></td>
-		<td th:text="${report.r0860_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0860', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.6</td>
+		<td th:text="${report.r0860_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0860', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0860_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0870 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0870</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.7</td>
-		<td style="padding-left: 20px; " th:text="${report.r0870_product}"></td>
-		<td th:text="${report.r0870_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0870', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.7</td>
+		<td th:text="${report.r0870_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0870', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0870_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0880 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0880</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.8</td>
-		<td style="padding-left: 20px; " th:text="${report.r0880_product}"></td>
-		<td th:text="${report.r0880_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0880', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.8</td>
+		<td th:text="${report.r0880_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0880', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0880_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0890 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0890</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.9</td>
-		<td style="padding-left: 20px; " th:text="${report.r0890_product}"></td>
-		<td th:text="${report.r0890_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0890', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.9</td>
+		<td th:text="${report.r0890_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0890', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0890_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0900 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0900</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.10</td>
-		<td style="padding-left: 20px; " th:text="${report.r0900_product}"></td>
-		<td th:text="${report.r0900_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0900', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.10</td>
+		<td th:text="${report.r0900_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0900', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0900_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0910 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0910</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.11</td>
-		<td style="padding-left: 20px; " th:text="${report.r0910_product}"></td>
-		<td th:text="${report.r0910_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0910', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.11</td>
+		<td th:text="${report.r0910_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0910', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0910_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0920 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0920</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.12</td>
-		<td style="padding-left: 20px; " th:text="${report.r0920_product}"></td>
-		<td th:text="${report.r0920_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0920', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.12</td>
+		<td th:text="${report.r0920_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0920', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0920_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0930 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0930</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.13</td>
-		<td style="padding-left: 20px; " th:text="${report.r0930_product}"></td>
-		<td th:text="${report.r0930_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0930', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.13</td>
+		<td th:text="${report.r0930_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0930', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0930_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0940 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0940</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.14</td>
-		<td style="padding-left: 20px; " th:text="${report.r0940_product}"></td>
-		<td th:text="${report.r0940_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0940', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.14</td>
+		<td th:text="${report.r0940_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0940', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0940_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0950 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0950</td>
-		<td style="text-align: right; background-color: #b3b6b9; ">10.15</td>
-		<td style="padding-left: 20px; " th:text="${report.r0950_product}"></td>
-		<td th:text="${report.r0950_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0950', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<td style="text-align: right; background-color: #b3b6b9;">10.15</td>
+		<td th:text="${report.r0950_product}"></td>
+		<td style="text-align: right;" th:attr="RowId='R0950', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0950_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0960 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0960</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">11</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0960_product}"></td>
-		<td th:text="${report.r0960_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0960', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">11</th>
+		<th th:text="${report.r0960_product}"></th>
+		<td style="text-align: right;" th:attr="RowId='R0960', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0960_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0970 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0970</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">12</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0970_product}"></td>
-		<td th:text="${report.r0970_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">12</th>
+		<th th:text="${report.r0970_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0970_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0980 -->
+	<tr style="background-color: #b3b6b9;">
 		<td style="text-align: center; background-color: #b3b6b9;">0980</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">13</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0980_product}"></td>
-		<td th:text="${report.r0980_year_to_date}" style="text-align: right;"
-			th:attr="RowId='R0980', ColumnId='C0010'"
-			onclick="showdetailsbyRowAndColumn(this)" class="right-align clickable-cell"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">13</th>
+		<th th:text="${report.r0980_product}"></th>
+		<td style="text-align: right;" th:attr="RowId='R0980', ColumnId='C0010'"
+			onclick="showdetailsbyRowAndColumn(this)" th:text="${report.r0980_year_to_date}"></td>
 	</tr>
 
-	<tr>
+	<!-- R0990 -->
+	<tr class="brf-total">
 		<td style="text-align: center; background-color: #b3b6b9;">0990</td>
-		<td style="text-align: right; background-color: #b3b6b9; font-weight: bold;">14</td>
-		<td style="padding-left: 0px; font-weight: bold;" th:text="${report.r0990_product}"></td>
-		<td th:text="${report.r0990_year_to_date}" style="text-align: right; background-color: #dcdcdc;"></td>
+		<th style="text-align: right; background-color: #b3b6b9;">14</th>
+		<th th:text="${report.r0990_product}"></th>
+		<td style="text-align: right; background-color: #b3b6b9;" th:text="${report.r0990_year_to_date}"></td>
 	</tr>
 </tbody>
 </table>
 </div>
-</div>
-</div>
-</div>
+
+						</div>
+					</div>
+				</div>
 
 				<div th:if="${displaymode == 'Details'}">
 					<div class="row">
+					
 						<div class="col-sm-12">
-							<div class="table-responsive" style="border-right: 1px solid #dee2e6;">
-								<table class="table table-bordered table-hover table-sm table-condensed" id="reportdetails">
+							<div class="table-responsive scrollable-table-container"
+								style="border-right: 1px solid #dee2e6; max-height: none !important; overflow: hidden !important;">
+									
+								<table
+									class="sticky-header-table table table-bordered table-hover table-sm table-condensed"
+									id="reportdetails">
 									<thead class="thead-light">
 										<tr>
 											<th></th>
 											<th>CUST ID</th>
 											<th>ACCT NO</th>
 											<th>ACCT NAME</th>
-											<th>ACCT BALANCE</th>
-											<th>ROWID</th>
+											<th style="text-align:right;">ACCT BALANCE</th>
+											<th style="text-align:left;">ROWID</th>
 											<th>COLUMNID</th>
 											<th>REPORT_DATE</th>
 										</tr>
+
 									</thead>
+
 									<tbody style="font-family: Arial;">
 										<tr th:each="report: ${reportdetails}">
 											<td>
@@ -1707,11 +1750,15 @@ PURPOSE		: BRFREPORT
 										</tr>
 									</tbody>
 								</table>
+
+				
+
 							</div>
+
+
 						</div>
 					</div>
 				</div>
-
 				<div th:if="${formmode == 'edit'}" class="card">
 
 				    <div class="card-body">
@@ -1794,13 +1841,41 @@ PURPOSE		: BRFREPORT
 
 
 
+		<!-- Custom Cellresult Modal -->
+	<div class="modal fade" id="cellresultModal">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+
+				<!-- Custom header -->
+				<div class="menu-title-header"
+					style="background-color:#6c7a91; padding: 8px; border-radius:5px 5px 0 0;">
+					<div class="modal-title" id="cellresultModalLabel" style="text-align: center; color: white;">
+						Do you want to open the report?
+					</div>
+				</div>
+
+				<div class="modal-body" style="text-align: center; font-size: 1.1rem;">
+					<button type="button" class="custom-tab-btn cancel-btn" data-bs-dismiss="modal"
+						style="margin-right:10px; border:2px solid #6c7a91; background:white; color:black; border-radius:20px; padding:5px 15px;">
+						Cancel
+					</button>
+					<button type="button" class="custom-tab-btn yes-btn"
+						style="background:#6c7a91; color:white; border:none; border-radius:20px; padding:5px 20px;">
+						Yes
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+
 	<div class="modal fade" id="loader" data-backdrop="static" data-keyboard="false">
 		<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
 			<div class="modal-content" style="background: transparent;">
 				<div class="modal-body" style="text-align: center">
 					<div>
 						<img th:src=@{/images/loader.svg} id="bfirelogo" style="width: 153px; height: auto; margin-left: 18px; background-color: transparent;
-																	border-color: transparent;" alt="Bornfire">
+								border-color: transparent;" alt="Bornfire">
 					</div>
 				</div>
 			</div>
@@ -1827,92 +1902,160 @@ PURPOSE		: BRFREPORT
 			</div>
 		</div>
 	</div>
-	<!-- Custom Cellresult Modal -->
-	<div class="modal fade" id="cellresultModal">
-		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content">
 
-				<!-- Custom header -->
-				<div class="menu-title-header"
-					style="background-color:#6c7a91; padding: 8px; border-radius:5px 5px 0 0;">
-					<div class="modal-title" id="cellresultModalLabel" style="text-align: center; color: white;">
-						Do you want to open the report?
-					</div>
-				</div>
-
-				<div class="modal-body" style="text-align: center; font-size: 1.1rem;">
-					<button type="button" class="custom-tab-btn cancel-btn" data-dismiss="modal" data-bs-dismiss="modal"
-						style="margin-right:10px; border:2px solid #6c7a91; background:white; color:black; border-radius:20px; padding:5px 15px;">
-						Cancel
-					</button>
-					<button type="button" class="custom-tab-btn yes-btn"
-						style="background:#6c7a91; color:white; border:none; border-radius:20px; padding:5px 20px;">
-						Yes
-					</button>
-				</div>
-			</div>
-		</div>
-	</div>
 
 </body>
+<script th:src="@{/js/brf-grid.js}"></script>
 <style>
-	#reportdetails {
-		width: 100% !important;
-		table-layout: fixed !important;
-	}
+					/* Keep the header fixed and aligned */
+					.dataTables_scrollHeadInner,
+					.dataTables_scrollBody table {
+					  width: 100% !important;
+					}
 
-	#reportdetails th,
-	#reportdetails td {
-		white-space: nowrap;
-	}
+					/* Prevent thead shrinking at zoom */
+					.dataTables_scrollHeadInner table {
+					  width: 100% !important;
+					  min-width: 100% !important;
+					}
 
+					#reportdetails {
+					  width: 100% !important;
+					  table-layout: fixed !important;
+					}
+
+					#reportdetails th, 
+					#reportdetails td {
+					  white-space: nowrap;
+					}
+					table.dataTable th.dt-type-numeric,
+						table.dataTable th.dt-type-date,
+						table.dataTable td.dt-type-numeric,
+						table.dataTable td.dt-type-date {
+						    text-align: left !important;
+						}
+						
+						/* Right-align header (5th column = ACCT BALANCE) */
+															table.dataTable th.dt-type-numeric:nth-child(5) {
+															  text-align: right !important;
+															}
+															
+															/* Right-align data (5th column = ACCT BALANCE) */
+																									#reportdetails td:nth-child(5),
+																									.dataTables_scrollHeadInner table th:nth-child(5) {
+																									 text-align: right !important;
+																									 padding-right: 10px !important;
+																										}
+						
+				
+
+
+
+						  
+						</style>
+<script th:inline="javascript">
+				  $(document).ready(function () {
+				    var table = $('#reportdetails').DataTable({
+				      scrollY: "550px",
+				      scrollX: true,
+				      scrollCollapse: true,
+				      autoWidth: false,
+				      paging: true,
+				      searching: true,
+				      lengthChange: false,
+				      ordering: true,
+				      pageLength: 100,
+				      fixedHeader: true, // ✅ You can simply set it to true
+					  // ✅ Column width settings
+					  order: [],
+					   columnDefs: [
+					     { width: "60px",orderable: false, targets: 0 },   // Edit icon column
+					     { width: "150px", targets: 1 }  ,  // S No column
+						 { width: "300px", targets: 7 }    // S No column
+					   ],
+
+				      dom: '<"d-flex justify-content-between align-items-center mb-2"f p>t'
+				    });
+
+				    // ✅ Fix alignment on resize / zoom
+				    $(window).on('resize', function () {
+				      table.columns.adjust().draw(false);
+				    });
+
+				    // ✅ Fix initial misalignment if loaded at non-100% zoom
+				    setTimeout(function () {
+				      table.columns.adjust().draw(false);
+				    }, 500);
+				  });
+				</script>
+<!-- <script>
+  $(document).ready(function () {
+    $('#BRFvalidation').DataTable({
+      "paging": true,
+      "info": false,       // turn off "Showing x of y"
+      "searching": false,  // turn off search
+      "ordering": false,   // turn off ordering
+      "lengthChange": false // hide "Show x entries"
+    });
+  });
+</script> -->
+
+<style>
 	.dataTables_scrollHeadInner,
-	.dataTables_scrollHeadInner table {
+	table.dataTable {
 		width: 100% !important;
 	}
 
-	/* ACCT BALANCE is the 5th column */
-	#reportdetails td:nth-child(5),
-	.dataTables_scrollHeadInner th:nth-child(5) {
-		text-align: right !important;
-		padding-right: 10px !important;
+	/* Your existing CSS - this is the correct approach */
+	.scrollable-table-container {
+		/* This is the key: it creates the scroll context */
+		max-height: 700px;
+		/* Or a suitable height like 80vh for responsive design */
+		overflow-y: auto;
+		overflow-x: hidden;
+		border: 1px solid #ccc;
+	}
+
+	/* Your existing sticky header CSS, targeting the tr elements within the thead */
+	.scrollable-table-container thead tr:nth-child(1) {
+		position: sticky;
+		top: 0;
+		background-color: #b3b6b9;
+		z-index: 5;
+	}
+
+	.scrollable-table-container thead tr:nth-child(2) {
+		position: sticky;
+		top: 36px;
+		/* adjust based on row height */
+		background-color: #b3b6b9;
+		z-index: 4;
+	}
+
+	.scrollable-table-container thead tr:nth-child(3) {
+		position: sticky;
+		top: 72px;
+		/* Adjust based on row height */
+		background-color: #b3b6b9;
+		z-index: 3;
+	}
+
+	.scrollable-table-container thead tr:nth-child(4) {
+		position: sticky;
+		top: 100px;
+		/* Adjust based on row height */
+		background-color: #b3b6b9;
+		z-index: 2;
+	}
+
+	.scrollable-table-container thead tr:nth-child(5) {
+		position: sticky;
+		top: 135px;
+		/* Adjust based on row height */
+		background-color: #b3b6b9;
+		z-index: 1;
 	}
 </style>
-
-<script>
-	$(document).ready(function () {
-		if (!$('#reportdetails').length) {
-			return;
-		}
-
-		var table = $('#reportdetails').DataTable({
-			scrollY: "550px",
-			scrollX: true,
-			scrollCollapse: true,
-			autoWidth: false,
-			paging: true,
-			searching: true,
-			lengthChange: false,
-			ordering: true,
-			pageLength: 100,
-			order: [],
-			columnDefs: [
-				{width: "60px", orderable: false, targets: 0},
-				{width: "150px", targets: 1},
-				{width: "300px", targets: 7}
-			],
-			dom: '<"d-flex justify-content-between align-items-center mb-2"f p>t'
-		});
-
-		$(window).on('resize', function () {
-			table.columns.adjust().draw(false);
-		});
-
-		setTimeout(function () {
-			table.columns.adjust().draw(false);
-		}, 500);
-	});
-</script>
 
 
 <style>
@@ -2019,19 +2162,6 @@ PURPOSE		: BRFREPORT
 	.form-select {
 		display: inline-block;
 		width: auto;
-	}
-
-	/* Add pointer cursor on hover */
-	.clickable-cell {
-		cursor: pointer;
-		background-color: transparent;
-		/* keep normal */
-	}
-
-	/* Optional: highlight cell on hover */
-	.clickable-cell:hover {
-		background-color:
-			#e4e0d7;
 	}
 </style>
 
