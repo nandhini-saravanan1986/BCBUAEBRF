@@ -49,7 +49,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 import com.bornfire.brf.entities.CBUAE_BRF2_1_Detail_Entity;
 import com.bornfire.brf.entities.CBUAE_BRF2_1__Archival_Detail_Entity;
-import com.bornfire.brf.entities.CBUAE_BRF1_12_Detail_Entity;
+// import com.bornfire.brf.entities.CBUAE_BRF1_12_Detail_Entity;
 import com.bornfire.brf.entities.CBUAE_BRF2_1_Archival_Summary_Entity;
 import com.bornfire.brf.entities.CBUAE_BRF2_1_Archival_Summary_Repo;
 import com.bornfire.brf.entities.CBUAE_BRF2_1_Detail_Entity;
@@ -1127,8 +1127,7 @@ public class CBUAE_BRF2_1_ReportService {
 			return bos.toByteArray();
 
 		} catch (Exception e) {
-			logger.error("Error generating BRF2_1 Excel", e);
-			return new byte[0];
+			throw new IllegalStateException("Error generating BRF2_1 Excel", e);
 		}
 	}
 

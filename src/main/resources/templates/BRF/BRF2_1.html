@@ -13,7 +13,8 @@ PURPOSE		: BRFREPORT
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 
 	<!-- CSS -->
-	<link rel="stylesheet" type="text/css" th:href="@{/webjars/bootstrap/4.3.1/css/bootstrap.min.css}">
+	<script th:src="@{/webjars/bootstrap/5.3.0/js/bootstrap.bundle.min.js}"></script>
+	<link th:href="@{/webjars/bootstrap/5.3.0/css/bootstrap.min.css}" rel="stylesheet" />
 	<link rel="stylesheet" type="text/css" th:href="@{/webjars/font-awesome/5.9.0/css/all.min.css}">
 	<link rel="stylesheet" type="text/css" th:href="@{/webjars/jquery-ui/1.12.1/jquery-ui.min.css}">
 	<link rel="stylesheet" type="text/css" th:href="@{/webjars/datatables/1.10.19/css/jquery.dataTables.min.css}">
@@ -308,78 +309,50 @@ PURPOSE		: BRFREPORT
 		.table-bordered th {
 			border: 1px solid #000 !important;
 		}
+
+		.form-control:read-only {
+			background-color: #e9ecef !important;
+			opacity: 1;
+			cursor: not-allowed;
+		}
 	</style>
 
-
 	<script th:inline="javascript">
-
 		$(document).ready(function () {
-			// hide loader on normal load
 			$('#loader').modal('hide');
 		});
 
-		$(window).on('pageshow', function () {
-			// hide loader on back/forward nav
+		$(window).on('pageshow beforeunload', function () {
 			$('#loader').modal('hide');
 		});
 
-		$(window).on('beforeunload', function () {
-			// hide loader on leaving page
-			$('#loader').modal('hide');
-		});
-
-
+		function showLoader() {
+			$('#loader').modal('show');
+		}
 
 		function home() {
-			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static', keyboard: false});
-			loader.show();
-			location.href = 'Dashboard'
+			showLoader();
+			location.href = 'Dashboard';
 		}
 
 		function back() {
-			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static', keyboard: false});
-			loader.show();
+			showLoader();
 			window.history.back();
 		}
 
-		//to fetch summary from the database - called from the summary button
 		function showdetails() {
-
-			var Callurl;
-			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static', keyboard: false});
-			loader.show();
-
-			Callurl = /*[[@{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version})}]]*/
-				location.href = Callurl;
-			console.log(Callurl);
-			/*  $.ajax({
-				 type: 'get',
-				 url: Callurl,
-				 beforeSend: function () {
-					 $('#loader').modal('show'); // 🔄 Show loader
-				 },
-				 success: function (data) {
-					 $('.content').html(data);
-					 //$("#detailsbtn").addClass("active");
-					 //tablepagination();
-				 },
-				 complete: function () {
-					 $('#loader').modal('hide'); 
-				 },
-				 error: function () {
-					   $('#loader').modal('hide');
-					 alert("Something went wrongss. Please try again.");
-				   
-				 }
-			 }); */
+			showLoader();
+			location.href = /*[[@{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version})}]]*/ '';
 		}
 
 		function showsummary() {
-			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static', keyboard: false});
-			loader.show();
-			var Callurl = /*[[@{'/Reports/' + ${reportid} (dtltype='report', fromdate=${fromdate}, todate=${todate}, type=${type},version=${version}, asondate=${asondate})}]]*/
-				location.href = Callurl;
+			showLoader();
+			location.href = /*[[@{'/Reports/' + ${reportid} (dtltype='report', fromdate=${fromdate}, todate=${todate}, type=${type},version=${version}, asondate=${asondate})}]]*/ '';
+		}
 
+		function showvalidations() {
+			showLoader();
+			location.href = /*[[@{/BRFValidations(rptcode=${reportid},todate=${todate})}]]*/ '';
 		}
 	</script>
 
@@ -388,6 +361,7 @@ PURPOSE		: BRFREPORT
 		const reportId = /*[[${reportid}]]*/ null;
 		/*]]>*/
 	</script>
+
 	<script>
 		function openBRF2_1Detail(elem, mode) {
 
@@ -499,14 +473,14 @@ PURPOSE		: BRFREPORT
 			var currency = button.getAttribute('data-currency');
 			var subreportid = button.getAttribute('data-subreportid');
 			var secid = button.getAttribute('data-secid');
-			var dtltype = button.getAttribute('data-dtltype');
 			var filename = button.getAttribute('data-filename');
 			var type = button.getAttribute('data-type');
 			var version = button.getAttribute('data-version');
 
-
-			var loader = new bootstrap.Modal(document.getElementById('loader'), {backdrop: 'static', keyboard: false});
-			loader.show();
+			// Progress is shown on the button, because the loader dialog can stay open after a download
+			var icon = button.querySelector('i');
+			button.disabled = true;
+			icon.className = 'fas fa-spinner fa-spin';
 
 			$.ajax({
 				url: './downloadExcel?reportid=' + reportid +
@@ -524,171 +498,131 @@ PURPOSE		: BRFREPORT
 					responseType: 'blob'
 				},
 				success: function (data) {
-					$('#loader').modal('hide');
-
 					if (data && data.size > 100) {
-						const blob = new Blob([data], {type: 'application/vnd.ms-excel'});
-						const url = window.URL.createObjectURL(blob);
-						const a = document.createElement('a');
-						a.style.display = 'none';
-						a.href = url;
-						a.download = filename;
-						document.body.appendChild(a);
-						a.click();
-						window.URL.revokeObjectURL(url);
-						document.body.removeChild(a);
-
-						showResultModal('Success', filename + ' downloaded successfully.');
+						saveFile(data, type === 'ARCHIVAL' ? filename.replace('.xls', '_' + version + '.xls') : filename);
 					} else {
 						showResultModal('Information', 'No data was available to create a download.');
 					}
 				},
 				error: function (jqXHR, textStatus, errorThrown) {
-					$('#loader').modal('hide');
 					console.error("Download failed:", textStatus, errorThrown);
 					showResultModal('Error', 'An error occurred while downloading the file. Please try again.');
+				},
+				complete: function () {
+					button.disabled = false;
+					icon.className = 'fa fa-download';
 				}
 			});
 		}
 
-		function editRecord() {
-			showResultModal('Alert', 'Development in progress');
-
+		function saveFile(data, name) {
+			const blob = new Blob([data], {type: 'application/vnd.ms-excel'});
+			const url = window.URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.style.display = 'none';
+			a.href = url;
+			a.download = name;
+			document.body.appendChild(a);
+			a.click();
+			window.URL.revokeObjectURL(url);
+			document.body.removeChild(a);
+			showResultModal('Success', name + ' downloaded successfully.');
 		}
-		function closemodel() {
-			$('#alert').modal('hide');
-			$('#resultModal').modal('hide');
 
+		function closemodel() {
+			$('#resultModal').modal('hide');
 		}
 
 		function showResultModal(title, message) {
-			// Set the text for the modal elements
 			$('#resultModalLabel').text(title);
 			$('#resultModalBody').text(message);
-
-			// Show the modal
 			$('#resultModal').modal('show');
 		}
-
 	</script>
-	<style>
-		.table-bordered>:not(caption)>*>* {
-			border-width: 1px var(--bs-border-width) !important;
-		}
-	</style>
+
 	<script>
+		// Kept in memory, so a page reload never leaves a request stuck as "Processing"
+		const pendingReports = new Set();
+
 		function startReport(button) {
-			const alertMsg = document.getElementById("alertMessage");
 			const filename = button.getAttribute('data-filename');
-			const fromdate = button.getAttribute('data-fromdate');
-			const todate = button.getAttribute('data-todate');
-			const currency = button.getAttribute('data-currency');
-			const dtltype = button.getAttribute('data-dtltype');
 			const type = button.getAttribute('data-type');
 			const version = button.getAttribute('data-version');
-			const sessionfilename = sessionStorage.getItem("filename");
+			const downloadName = filename + (type === 'ARCHIVAL' ? '_' + version : '') + '.xlsx';
 
-			if (sessionfilename == filename) {
-				alertMsg.innerHTML = 'Download request already Processing...';
-				showAlert();
+			if (pendingReports.has(downloadName)) {
+				showResultModal('BRF', 'Download request already Processing...');
 				return;
 			}
+			pendingReports.add(downloadName);
+			showResultModal('BRF', 'Download request Processing...');
 
-			alertMsg.innerHTML = 'Download request Processing...';
-			showAlert();
-
-			const baseUrl = '/BRF/Reports/startreport';
-			const downloadUrl = baseUrl +
+			const downloadUrl = '/BRF/Reports/startreport' +
 				'?filename=' + encodeURIComponent(filename) +
-				'&fromdate=' + encodeURIComponent(fromdate) +
-				'&todate=' + encodeURIComponent(todate) +
-				'&currency=' + encodeURIComponent(currency) +
-				'&dtltype=' + encodeURIComponent(dtltype) +
+				'&fromdate=' + encodeURIComponent(button.getAttribute('data-fromdate')) +
+				'&todate=' + encodeURIComponent(button.getAttribute('data-todate')) +
+				'&currency=' + encodeURIComponent(button.getAttribute('data-currency')) +
+				'&dtltype=' + encodeURIComponent(button.getAttribute('data-dtltype')) +
 				'&type=' + encodeURIComponent(type) +
 				'&version=' + encodeURIComponent(version);
-			fetch(downloadUrl)  // ✅ no invalid characters now
-				.then(res => res.text())
-				.then(jobId => {
 
-					alertMsg.innerHTML = 'Download request received...' + jobId;
-					showAlert();
-					sessionStorage.setItem("jobId", jobId);
-					sessionStorage.setItem("filename", filename);
-					checkReport(jobId);
-				});
+			fetch(downloadUrl)
+				.then(res => {
+					if (!res.ok) throw new Error('HTTP ' + res.status);
+					return res.text();
+				})
+				.then(jobId => checkReport(jobId, downloadName))
+				.catch(error => reportFailed(downloadName, error));
 		}
 
-		function checkReport(jobId) {
-			const alertMsg = document.getElementById("alertMessage");
+		function checkReport(jobId, downloadName) {
 			fetch('/BRF/Reports/checkreport?jobId=' + encodeURIComponent(jobId))
-				.then(res => res.text())
+				.then(res => {
+					if (!res.ok) throw new Error('HTTP ' + res.status);
+					return res.text();
+				})
 				.then(status => {
 					if (status === "READY") {
-						alertMsg.innerHTML = 'Report is ready';
-						showAlert();
-						const filename = sessionStorage.getItem("filename");
-						downloadDetailfile(jobId, filename)
-						sessionStorage.removeItem("jobId");
-						sessionStorage.removeItem("filename");
-
+						pendingReports.delete(downloadName);
+						downloadDetailfile(jobId, downloadName);
 					} else if (status === "PROCESSING") {
-						alertMsg.innerHTML = 'Download Is Processing…';
-						showAlert();
-						setTimeout(() => checkReport(jobId), 5000);
+						setTimeout(() => checkReport(jobId, downloadName), 5000);
+					} else {
+						pendingReports.delete(downloadName);
+						showResultModal('BRF', 'No data was available to create a download.');
 					}
-					else if (status === "ERROR") {
-						alertMsg.innerHTML = 'No data was available to create a download.';
-						showAlert();
-						sessionStorage.removeItem("jobId");
-						sessionStorage.removeItem("filename");
-					}
-				});
+				})
+				.catch(error => reportFailed(downloadName, error));
 		}
 
-
+		function reportFailed(downloadName, error) {
+			console.error('Download failed:', error);
+			pendingReports.delete(downloadName);
+			showResultModal('BRF', 'An error occurred while downloading the file. Please try again.');
+		}
 
 		function downloadDetailfile(jobId, filename) {
-
-			//$('#loader').modal('show');
-
 			$.ajax({
-				url: '/BRF/Reports/downloaddetailExcel?jobId=' + jobId +
-					'&filename=' + filename,
+				url: '/BRF/Reports/downloaddetailExcel?jobId=' + encodeURIComponent(jobId) +
+					'&filename=' + encodeURIComponent(filename),
 				type: 'GET',
 				xhrFields: {
 					responseType: 'blob'
 				},
 				success: function (data) {
-					$('#loader').modal('hide');
-
 					if (data && data.size > 100) {
-						const blob = new Blob([data], {type: 'application/vnd.ms-excel'});
-						const url = window.URL.createObjectURL(blob);
-						const a = document.createElement('a');
-						a.style.display = 'none';
-						a.href = url;
-						a.download = filename;
-						document.body.appendChild(a);
-						a.click();
-						window.URL.revokeObjectURL(url);
-						document.body.removeChild(a);
-
-						showResultModal('Success', filename + ' downloaded successfully.');
+						saveFile(data, filename);
 					} else {
 						showResultModal('Information', 'No data was available to create a download.');
 					}
 				},
 				error: function (jqXHR, textStatus, errorThrown) {
-					$('#loader').modal('hide');
 					console.error("Download failed:", textStatus, errorThrown);
 					showResultModal('Error', 'An error occurred while downloading the file. Please try again.');
 				}
 			});
 		}
-
 	</script>
-
-
 
 	<script th:inline="javascript">
 		function showdetailsbyRowAndColumn(a) {
@@ -707,7 +641,7 @@ PURPOSE		: BRFREPORT
 				// Handle Yes button
 				document.querySelector('.yes-btn').onclick = function () {
 					$('#cellresultModal').modal('hide');
-					$('#loader').modal('show');
+					showLoader();
 
 					var Callurl = /*[[@{'/Reports/' + ${reportid} + '/Details'(asondate=${asondate}, fromdate=${fromdate}, todate=${todate}, currency=${currency}, dtltype=${dtltype},type=${type},version=${version})}]]*/ "";
 					Callurl += "&filter=" + encodeURIComponent(rowId + "," + columnId);
@@ -741,26 +675,20 @@ PURPOSE		: BRFREPORT
 						</div>
 
 						<!-- Title -->
-						<h5
-							style="font-family: arial; font-size: 20px; padding-top:10px; font-weight: bold; color: white;">
-							LENDING TO STABLE RESOURCES RATIO (LSRR) - BRF 2.1 (AED 000)
-						</h5>
+						<h5>BRF 2.1 - LENDING TO STABLE RESOURCES RATIO (LSRR)<small style="font-size: 14px; font-weight: 400;">(AED 000)</small></h5>
 					</div>
 
 					<div class="custom-tab-btn-group nav-buttons"
 						style="display: flex; color: white; align-items: center;">
-						<!-- 📅 Date -->
-						<span class="white-text"
-							style="color:white !important; font-size: 16px; margin-right: 20px;">Report Date:
-							<span th:text="${asondate}">2025-07-04</span>
-						</span>
+						<!-- Fixed: a report is available only for its last generated date -->
+						<div class="brf-date" th:if="${asondate != null and displaymode != null}">Report date <b th:text="${asondate}"></b></div>
 
 						<!-- Buttons -->
 						<input type="hidden" id="selectedTab" th:value="${displaymode}">
-						<button type="button" class="custom-tab-btn" id="custom-tab-btnSummary" onclick="showsummary();"
+						<!-- <button type="button" class="custom-tab-btn" id="custom-tab-btnSummary" onclick="showsummary();"
 							th:if="${displaymode == 'Details'}">Summary</button>
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnDetails" onclick="showdetails();"
-							th:if="${displaymode == 'summary'}">Details</button>
+							th:if="${displaymode == 'summary'}">Details</button> -->
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
 							th:if="${displaymode == 'summary'}" th:attr="data-reportid=${reportid}, 
                      data-asondate=${asondate}, 
@@ -771,7 +699,7 @@ PURPOSE		: BRFREPORT
                      data-filename='BRF2_1.xls',
                      data-type=${type},
                      data-version=${version}" onclick="downloadfile(this);">
-							<i class="fa fa-download"></i>
+							<i class="fa fa-download"></i> Download Excel
 						</button>
 						<button type="button" class="custom-tab-btn" id="custom-tab-btnAdd"
 							th:if="${displaymode == 'Details'}" onclick="startReport(this);" th:attr="
@@ -792,14 +720,25 @@ PURPOSE		: BRFREPORT
 
 
 
-				<div th:if="${displaymode == 'summary'}">
+				<div class="brf-tabs" th:if="${displaymode != null}">
+									<button type="button" class="brf-tab" id="custom-tab-btnSummary" onclick="showsummary();"
+										th:classappend="${displaymode == 'summary'} ? 'active'">Summary</button>
+									<button type="button" class="brf-tab" id="custom-tab-btnDetails" onclick="showdetails();"
+										th:classappend="${displaymode == 'Details'} ? 'active'">Details</button>
+									<button type="button" class="brf-tab" th:if="${type != 'ARCHIVAL'}" onclick="showvalidations();">Validations</button>
+								</div>
+
+								<div class="brf-empty" th:if="${displaymode == 'summary' and #lists.isEmpty(reportsummary)}">
+									No BRF 2.1 data for <span th:text="${asondate}"></span>.
+								</div>
+
+								<div th:if="${displaymode == 'summary' and !#lists.isEmpty(reportsummary)}">
 					<div class="row">
 						<div class="col-sm-12">
-							<div class="table-wrapper table-responsive scrollable-table-container"
-								style="border-right: 1px solid #dee2e6; ">
-								<table
-									class="sticky-header-table table table-bordered table-cell table-sm table-condensed"
-									id="reports">
+							
+								
+									<div class="brf-grid-box">
+										<table class="table brf-grid" id="reports">
 									<thead class="thead-light">
 										<tr style="background-color: #b3b6b9">
 											<th rowspan="2" style="text-align: center; background-color: #b3b6b9">ROW
@@ -826,98 +765,85 @@ PURPOSE		: BRFREPORT
 
 									<tbody th:each="report: ${reportsummary}" style="font-family: Arial;">
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0010</td>
-											<td
-												style="text-align: right; font-weight: bold; background-color: #b3b6b9;">
-												1</td>
-											<td colspan="2"
-												style="padding-left: 0px; font-weight: bold; background-color: #b3b6b9;"
-												th:text="${report.r0010_product}"></td>
+											<th style="text-align: right; background-color: #b3b6b9;">1</th>
+											<th th:text="${report.r0010_product}"></th>
+											<td style="text-align: right; background-color: #b3b6b9;"></td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0020</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.1</td>
 											<td th:text="${report.r0020_product}"></td>
 											<td style="text-align: right;" th:text="${report.r0020_amount}"
 												th:attr="RowId='R0020', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align clickable-cell"></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0030</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.2</td>
 											<td th:text="${report.r0030_product}"></td>
 											<td style="text-align: right;" th:text="${report.r0030_amount}"
 												th:attr="RowId='R0030', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align clickable-cell"></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0040</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.3</td>
 											<td th:text="${report.r0040_product}"></td>
 											<td style="text-align: right;" th:text="${report.r0040_amount}"
 												th:attr="RowId='R0040', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align clickable-cell"></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0050</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.4</td>
 											<td th:text="${report.r0050_product}"></td>
 											<td style="text-align: right;" th:text="${report.r0050_amount}"
 												th:attr="RowId='R0050', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align clickable-cell"></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0060</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.5</td>
 											<td th:text="${report.r0060_product}"></td>
 											<td style="text-align: right;" th:text="${report.r0060_amount}"
 												th:attr="RowId='R0060', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align clickable-cell"></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0070</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.6</td>
 											<td th:text="${report.r0070_product}"></td>
 											<td style="text-align: right;" th:text="${report.r0070_amount}"
 												th:attr="RowId='R0070', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align clickable-cell"></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0080</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.7</td>
 											<td th:text="${report.r0080_product}"></td>
 											<td style="text-align: right;" th:text="${report.r0080_amount}"
 												th:attr="RowId='R0080', ColumnId='C0010'"
-												onclick="showdetailsbyRowAndColumn(this)"
-												class="right-align clickable-cell"></td>
+												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0090</td>
 											<td style="text-align: right; background-color: #b3b6b9;">1.8</td>
 											<td th:text="${report.r0090_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
-												th:text="${report.r0090_amount}" class="right-align clickable-cell">
+											<td style="text-align: right; background-color: #b3b6b9;"
+												th:text="${report.r0090_amount}">
 											</td>
 										</tr>
 
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0100</td>
-											<td
-												style="text-align: right; font-weight: bold; background-color: #b3b6b9;">
-												2</td>
-											<td colspan="2" style="background-color: #b3b6b9; font-weight: bold;"
-												th:text="${report.r0100_product}"></td>
-
+											<th style="text-align: right; background-color: #b3b6b9;">2</th>
+											<th th:text="${report.r0100_product}"></th>
+											<td style="text-align: right; background-color: #b3b6b9;"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0110</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.1</td>
 											<td style="word-break: break-word; white-space: normal;"
@@ -926,7 +852,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0110', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0120</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.2</td>
 											<td th:text="${report.r0120_product}"></td>
@@ -934,7 +860,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0120', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0130</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.3</td>
 											<td th:text="${report.r0130_product}"></td>
@@ -942,7 +868,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0130', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0140</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.4</td>
 											<td th:text="${report.r0140_product}"></td>
@@ -950,13 +876,13 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0140', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0150</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.5</td>
 											<td th:text="${report.r0150_product}"></td>
-											<td style="text-align: right; background-color: #666666;"></td>
+											<td style="text-align: right; background-color: #b3b6b9;"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0160</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.6</td>
 											<td th:text="${report.r0160_product}"></td>
@@ -964,7 +890,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0160', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0170</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.7</td>
 											<td th:text="${report.r0170_product}"></td>
@@ -972,28 +898,27 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0170', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr class="brf-total">
 											<td style="text-align: center; background-color: #b3b6b9;">0180</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.8</td>
 											<td style="font-weight: bold;" th:text="${report.r0180_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0180_amount}"></td>
 										</tr>
-										<tr>
+										<tr class="brf-total">
 											<td style="text-align: center; background-color: #b3b6b9;">0190</td>
 											<td style="text-align: right; background-color: #b3b6b9;">2.9</td>
 											<td style="font-weight: bold;" th:text="${report.r0190_product}"></td>
-											<td style="text-align: right; background-color: #dcdcdc;"
+											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0190_amount}"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0200</td>
-											<td style="text-align: right; background-color: #b3b6b9;">3</td>
-											<td colspan="2" style="background-color: #b3b6b9; font-weight: bold;"
-												th:text="${report.r0200_product}"></td>
-
+											<th style="text-align: right; background-color: #b3b6b9;">3</th>
+											<th th:text="${report.r0200_product}"></th>
+											<td style="text-align: right; background-color: #b3b6b9;"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0210</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.1</td>
 											<td th:text="${report.r0210_product}"></td>
@@ -1001,7 +926,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0210', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0220</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.2</td>
 											<td th:text="${report.r0220_product}"></td>
@@ -1009,7 +934,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0220', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0230</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.3</td>
 											<td th:text="${report.r0230_product}"></td>
@@ -1017,7 +942,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0230', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0240</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.4.1</td>
 											<td th:text="${report.r0240_product}"></td>
@@ -1025,7 +950,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0240', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0250</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.4.2</td>
 											<td th:text="${report.r0250_product}"></td>
@@ -1033,7 +958,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0250', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0260</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.5.1</td>
 											<td th:text="${report.r0260_product}"></td>
@@ -1041,7 +966,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0260', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0270</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.5.2</td>
 											<td th:text="${report.r0270_product}"></td>
@@ -1049,7 +974,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0270', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0280</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.6</td>
 											<td th:text="${report.r0280_product}"></td>
@@ -1057,7 +982,7 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0280', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr style="background-color: #b3b6b9;">
 											<td style="text-align: center; background-color: #b3b6b9;">0290</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.7</td>
 											<td th:text="${report.r0290_product}"></td>
@@ -1065,14 +990,14 @@ PURPOSE		: BRFREPORT
 												th:attr="RowId='R0290', ColumnId='C0010'"
 												onclick="showdetailsbyRowAndColumn(this)"></td>
 										</tr>
-										<tr>
+										<tr class="brf-total">
 											<td style="text-align: center; background-color: #b3b6b9;">0300</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.8</td>
 											<td style="font-weight: bold;" th:text="${report.r0300_product}"></td>
 											<td style="text-align: right; background-color: #b3b6b9;"
 												th:text="${report.r0300_amount}"></td>
 										</tr>
-										<tr>
+										<tr class="brf-total">
 											<td style="text-align: center; background-color: #b3b6b9;">0310</td>
 											<td style="text-align: right; background-color: #b3b6b9;">3.9</td>
 											<td style="font-weight: bold;" th:text="${report.r0310_product}"></td>
@@ -1081,10 +1006,9 @@ PURPOSE		: BRFREPORT
 										</tr>
 										<tr>
 											<td style="text-align: center; background-color: #b3b6b9;">0320</td>
-											<td style="text-align: right; background-color: #b3b6b9;">4</td>
+											<td style="text-align: right; font-weight: bold; background-color: #b3b6b9;">4</td>
 											<td style="font-weight: bold;" th:text="${report.r0320_product}"></td>
-											<td style="text-align: right; background-color: #b3b6b9;"
-												th:text="${report.r0320_amount}"></td>
+											<td style="text-align: right; font-weight: bold;" th:text="${report.r0320_amount}"></td>
 										</tr>
 
 
@@ -1106,8 +1030,8 @@ PURPOSE		: BRFREPORT
 							<div class="table-responsive scrollable-table-container"
 								style="border-right: 1px solid #dee2e6; ">
 								<table
-									class="sticky-header-table table table-bordered table-cell table-sm table-condensed"
-									id="BRFdet">
+									class="sticky-header-table table table-bordered table-hover table-sm table-condensed"
+									id="reportdetails">
 									<thead class="thead-light">
 										<tr>
 											<th></th>
@@ -1148,7 +1072,11 @@ PURPOSE		: BRFREPORT
 									</tbody>
 								</table>
 
-								<div style="margin-top:20px; text-align:center;" th:if="${pagination=='YES'}">
+								
+
+							</div>
+
+							<div style="margin-top:20px; text-align:center;" th:if="${pagination=='YES'}">
 
 
 
@@ -1167,7 +1095,7 @@ PURPOSE		: BRFREPORT
 									</a>
 
 
-									<span>Page [[${currentPage / 100 + 1}]] of [[${totalPages}]]</span>
+									<span style="color: #000 !important;">Page [[${currentPage / 100 + 1}]] of [[${totalPages}]]</span>
 
 
 									<a th:if="${currentPage < (totalPages - 1) * 100}" th:href="@{'/Reports/' + ${reportid} + '/Details'(
@@ -1184,8 +1112,6 @@ PURPOSE		: BRFREPORT
 										Next
 									</a>
 								</div>
-
-							</div>
 
 
 						</div>
@@ -1273,7 +1199,7 @@ PURPOSE		: BRFREPORT
 
 
 
-	<div class="modal fade" id="loader" data-backdrop="static" data-keyboard="false">
+	<div class="modal fade" id="loader" data-backdrop="static" data-keyboard="false" data-bs-backdrop="static" data-bs-keyboard="false">
 		<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
 			<div class="modal-content" style="background: transparent;">
 				<div class="modal-body" style="text-align: center">
@@ -1334,57 +1260,70 @@ PURPOSE		: BRFREPORT
 		</div>
 	</div>
 </body>
-<script>
+<script th:src="@{/js/brf-grid.js}"></script>
+
+<script th:inline="javascript">
 	$(document).ready(function () {
-		$('#BRFdets').DataTable({
-			"paging": true,
-			"pageLength": 100,
-			"lengthChange": false,
-			"searching": false,
-			"ordering": false,
-			"autoWidth": false,
-			"language": {
-				"search": "Search:"
-			}
+		var table = $('#reportdetails').DataTable({
+			scrollY: "550px",
+			scrollX: true,
+			scrollCollapse: true,
+			autoWidth: false,
+			// Server-side pages (Previous / Next) take over when pagination is YES
+			paging: /*[[${pagination != 'YES'}]]*/ true,
+			searching: true,
+			lengthChange: false,
+			ordering: true,
+			pageLength: 100,
+			order: [],
+			columnDefs: [
+				{width: "60px", orderable: false, targets: 0},
+				{width: "150px", targets: 1},
+				{width: "300px", targets: 7}
+			],
+			dom: '<"d-flex justify-content-between align-items-center mb-2"f p>t'
 		});
+
+		$(window).on('resize', function () {
+			table.columns.adjust().draw(false);
+		});
+
+		setTimeout(function () {
+			table.columns.adjust().draw(false);
+		}, 500);
 	});
 </script>
-<!-- <script>
-										  $(document).ready(function () {
-										    $('#BRFvalidation').DataTable({
-										      "paging": true,
-										      "info": false,       // turn off "Showing x of y"
-										      "searching": false,  // turn off search
-										      "ordering": false,   // turn off ordering
-										      "lengthChange": false // hide "Show x entries"
-										    });
-										  });
-										</script> -->
 
 <style>
-	#BRFdet td {
-		border: 1px solid #ccc;
-		padding: 8px;
+	.dataTables_scrollHeadInner,
+	.dataTables_scrollHeadInner table,
+	.dataTables_scrollBody table,
+	table.dataTable {
+		width: 100% !important;
 	}
 
-	#BRFdet {
-		border-collapse: collapse;
-		width: 100%;
+	#reportdetails {
+		table-layout: fixed !important;
 	}
-</style>
 
+	#reportdetails th,
+	#reportdetails td {
+		white-space: nowrap;
+	}
 
-<style>
-	/* Your existing CSS - this is the correct approach */
+	#reportdetails td:nth-child(5),
+	.dataTables_scrollHeadInner table th:nth-child(5) {
+		text-align: right !important;
+		padding-right: 10px !important;
+	}
+
 	.scrollable-table-container {
-		/* This is the key: it creates the scroll context */
 		max-height: 590px;
-		/* Or a suitable height like 80vh for responsive design */
 		overflow-y: auto;
+		overflow-x: hidden;
 		border: 1px solid #ccc;
 	}
 
-	/* Your existing sticky header CSS, targeting the tr elements within the thead */
 	.scrollable-table-container thead tr:nth-child(1) {
 		position: sticky;
 		top: 0;
@@ -1392,56 +1331,10 @@ PURPOSE		: BRFREPORT
 		z-index: 5;
 	}
 
-	.scrollable-table-container thead tr:nth-child(2) {
-		position: sticky;
-		top: 36px;
-		/* adjust based on row height */
-		background-color: #b3b6b9;
-		z-index: 4;
-	}
-
-
-
-	.scrollable-table-container thead tr:nth-child(3) {
-		position: sticky;
-		top: 72px;
-		/* Adjust based on row height */
-		background-color: #b3b6b9;
-		z-index: 3;
-	}
-
-	.scrollable-table-container thead tr:nth-child(4) {
-		position: sticky;
-		top: 100px;
-		/* Adjust based on row height */
-		background-color: #b3b6b9;
-		z-index: 2;
-	}
-
-	.scrollable-table-container thead tr:nth-child(5) {
-		position: sticky;
-		top: 135px;
-		/* Adjust based on row height */
-		background-color: #b3b6b9;
-		z-index: 1;
-	}
-</style>
-
-
-<style>
-	.inner {
-		max-height: 600px;
-		/* Adjust height as needed */
-		overflow: auto;
-		border: 1px solid #dee2e6;
-	}
-
-	/* Sticky thead */
 	#reports thead th {
 		position: sticky;
 		top: 0;
 		background-color: #f8f9fa;
-		/* Match Bootstrap thead-light */
 		z-index: 2;
 	}
 
@@ -1449,12 +1342,6 @@ PURPOSE		: BRFREPORT
 		text-align: right !important;
 		float: right !important;
 		width: auto;
-		margin-top: 10px;
-	}
-
-	/* Ensure info text (e.g., "Showing 1 to X") stays on the left */
-	div.dataTables_wrapper div.dataTables_info {
-		float: left !important;
 		margin-top: 10px;
 	}
 
@@ -1473,24 +1360,6 @@ PURPOSE		: BRFREPORT
 
 	.page-link:hover {
 		color: #2a4a5c;
-	}
-
-	.form-select {
-		display: inline-block;
-		width: auto;
-	}
-
-	/* Add pointer cursor on hover */
-	.clickable-cell {
-		cursor: pointer;
-		background-color: transparent;
-		/* keep normal */
-	}
-
-	/* Optional: highlight cell on hover */
-	.clickable-cell:hover {
-		background-color:
-			#e4e0d7;
 	}
 </style>
 
