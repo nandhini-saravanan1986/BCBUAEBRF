@@ -1028,7 +1028,7 @@ PURPOSE		: BRFREPORT
 					<div class="row">
 						<div class="col-sm-12">
 							<div class="table-responsive scrollable-table-container"
-								style="border-right: 1px solid #dee2e6; ">
+								style="border-right: 1px solid #dee2e6; max-height: none !important; overflow: hidden !important;">
 								<table
 									class="sticky-header-table table table-bordered table-hover table-sm table-condensed"
 									id="reportdetails">
@@ -1076,42 +1076,21 @@ PURPOSE		: BRFREPORT
 
 							</div>
 
-							<div style="margin-top:20px; text-align:center;" th:if="${pagination=='YES'}">
-
-
-
-									<a th:if="${currentPage > 0}" th:href="@{'/Reports/' + ${reportid} + '/Details'(
-									    asondate=${asondate},                             
-									    fromdate=${fromdate},
-									    todate=${todate},
-									    currency=${currency},
-									    dtltype=${dtltype},
-									    type=${type},
-									    version=${version},
-									    page=${currentPage - 100},
-									    size=100
-									)}">
-										Previous
-									</a>
-
-
-									<span style="color: #000 !important;">Page [[${currentPage / 100 + 1}]] of [[${totalPages}]]</span>
-
-
-									<a th:if="${currentPage < (totalPages - 1) * 100}" th:href="@{'/Reports/' + ${reportid} + '/Details'(
-									    asondate=${asondate},
-									    fromdate=${fromdate},
-									    todate=${todate},
-									    currency=${currency},
-									    dtltype=${dtltype},
-									    type=${type},
-									    version=${version},
-									    page=${currentPage + 100},
-									    size=100
-									)}">
-										Next
-									</a>
-								</div>
+							<!-- Server pages: same look as the table pagination, moved beside Search by the script below -->
+							<div id="serverPager" class="dataTables_paginate paging_full_numbers"
+								th:if="${pagination == 'YES' and totalPages > 0}" th:with="pageNo=${currentPage / 100 + 1}">
+								<a class="paginate_button first" th:classappend="${pageNo > 1} ? '' : 'disabled'"
+									th:href="${pageNo > 1} ? @{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version},page=0,size=100)} : null">&laquo;</a>
+								<a class="paginate_button previous" th:classappend="${pageNo > 1} ? '' : 'disabled'"
+									th:href="${pageNo > 1} ? @{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version},page=${currentPage - 100},size=100)} : null">&lsaquo;</a>
+								<a class="paginate_button" th:each="n : ${#numbers.sequence(pageNo - 2 < 1 ? 1 : pageNo - 2, pageNo + 2 > totalPages ? totalPages : pageNo + 2)}"
+									th:classappend="${n == pageNo} ? 'current'" th:text="${n}"
+									th:href="@{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version},page=${(n - 1) * 100},size=100)}"></a>
+								<a class="paginate_button next" th:classappend="${pageNo < totalPages} ? '' : 'disabled'"
+									th:href="${pageNo < totalPages} ? @{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version},page=${currentPage + 100},size=100)} : null">&rsaquo;</a>
+								<a class="paginate_button last" th:classappend="${pageNo < totalPages} ? '' : 'disabled'"
+									th:href="${pageNo < totalPages} ? @{'/Reports/'+${reportid}+'/Details'(asondate=${asondate},fromdate=${fromdate},todate=${todate},currency=${currency},dtltype=${dtltype},type=${type},version=${version},page=${(totalPages - 1) * 100},size=100)} : null">&raquo;</a>
+							</div>
 
 
 						</div>
@@ -1284,6 +1263,15 @@ PURPOSE		: BRFREPORT
 			dom: '<"d-flex justify-content-between align-items-center mb-2"f p>t'
 		});
 
+		// Server pagination: show it beside Search and keep the clicked cell filter
+		$('#serverPager').appendTo('#reportdetails_wrapper > div:first');
+		const filter = new URLSearchParams(location.search).get('filter');
+		if (filter) {
+			$('#serverPager a[href]').attr('href', function (i, href) {
+				return href + '&filter=' + encodeURIComponent(filter);
+			});
+		}
+
 		$(window).on('resize', function () {
 			table.columns.adjust().draw(false);
 		});
@@ -1360,6 +1348,30 @@ PURPOSE		: BRFREPORT
 
 	.page-link:hover {
 		color: #2a4a5c;
+	}
+
+	/* Server pager: same « ‹ 1 2 3 › » look as the table pagination */
+	#serverPager .paginate_button {
+		display: inline-block;
+		min-width: 1.5em;
+		padding: .5em 1em !important;
+		margin-left: 2px;
+		text-align: center;
+		text-decoration: none !important;
+		color: #333 !important;
+		border: 1px solid transparent;
+		border-radius: 2px;
+		cursor: pointer;
+	}
+
+	#serverPager .paginate_button.current {
+		border-color: #979797;
+		background: linear-gradient(to bottom, #fff 0%, #dcdcdc 100%);
+	}
+
+	#serverPager .paginate_button.disabled {
+		color: #999 !important;
+		cursor: default;
 	}
 </style>
 
