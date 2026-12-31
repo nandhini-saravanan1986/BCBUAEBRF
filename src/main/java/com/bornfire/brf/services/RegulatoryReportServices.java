@@ -1520,6 +1520,13 @@ public class RegulatoryReportServices {
 		                request.getParameter("formmode"),
 		                request.getParameter("asondate") != null ? request.getParameter("asondate") : request.getParameter("todate"));
 		        break;
+		        
+		    case "BRF2_7":
+		        modelAndView = cbuae_brf2_7_reportservice.getViewOrEditPage(
+		                request.getParameter("custId"),
+		                request.getParameter("acctNo"),
+		                request.getParameter("formmode"));
+		        break;
 
 		    default:
 				throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Edit is not available for this report yet.");
@@ -1564,6 +1571,9 @@ public class RegulatoryReportServices {
 				    response = cbuae_brf2_4_reportservice.updateDetailEdit(request);
 				case "BRF2_6":
 				    response = cbuae_brf2_6_reportservice.updateDetailEdit(request);
+				    break;
+				case "BRF2_7":
+				    response = cbuae_brf2_7_reportservice.updateDetailEdit(request);
 				    break;
 				default:
 					logger.warn("Unsupported report ID: {}", reportId);
