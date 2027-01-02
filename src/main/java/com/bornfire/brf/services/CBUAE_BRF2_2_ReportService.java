@@ -49,7 +49,6 @@ import org.springframework.transaction.support.TransactionSynchronizationAdapter
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.ModelAndView;
 
-import com.bornfire.brf.entities.CBUAE_BRF1_12_Detail_Entity;
 import com.bornfire.brf.entities.CBUAE_BRF1_3__Archival_Detail_Entity;
 
 @Component
@@ -150,8 +149,7 @@ public class CBUAE_BRF2_2_ReportService {
 			if (rowId != null && columnId != null) {
 				//T1Dt1 = BRF2_2_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId, dateformat.parse(todate));
 				String sql = "SELECT * FROM CBUAE_BRF2_2_DETAILTABLE WHERE report_date =  ? AND ROW_ID = ? AND COLUMN_ID= ? ";
-				T1Dt1 = jdbcTemplate.queryForList(sql, todate,rowId, columnId,version);
-				
+				T1Dt1 = jdbcTemplate.queryForList(sql, dateformat.parse(todate), rowId, columnId);				
 			} else {
 				//T1Dt1 = BRF2_2_DETAIL_Repo.getdatabydateList(dateformat.parse(todate),currentPage,pageSize);
 				//totalPages = BRF2_2_DETAIL_Repo.getdatacount(dateformat.parse(todate));
@@ -417,6 +415,8 @@ public class CBUAE_BRF2_2_ReportService {
 						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
+					
+					
 
 					// row22
 					row = sheet.getRow(21);
@@ -1037,13 +1037,13 @@ public class CBUAE_BRF2_2_ReportService {
 				BigDecimal updateBalance = null;
 				int rowsAffected = 0;
 				if (balanceStr != null && !balanceStr.isEmpty()) {
-					BigDecimal newBalance = new BigDecimal(balanceStr);
-					if (getVal(existing, "AcctBalanceInAed", BigDecimal.class) == null
-							||getVal(existing, "AcctBalanceInAed", BigDecimal.class).compareTo(newBalance.setScale(3, RoundingMode.HALF_UP)) != 0) {
-						updateBalance = newBalance;
-						isChanged = true;
-						logger.info("Provision updated to {}", newBalance);
-					}
+				    BigDecimal newBalance = new BigDecimal(balanceStr);
+				    BigDecimal oldBalance = getVal(existing, "ACCT_BALANCE_IN_AED", BigDecimal.class);  
+				    if (oldBalance == null || oldBalance.compareTo(newBalance) != 0) {                
+				        updateBalance = newBalance;
+				        isChanged = true;
+				        logger.info("Provision updated to {}", newBalance);
+				    }
 				}
 
 				if (isChanged) {
