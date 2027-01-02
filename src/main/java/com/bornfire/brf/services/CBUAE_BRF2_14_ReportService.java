@@ -3,6 +3,7 @@ package com.bornfire.brf.services;
 import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -11,6 +12,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.transaction.Transactional;
 
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
@@ -34,8 +39,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+//import org.springframework.transaction.support.TransactionSynchronizationAdapter;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.ModelAndView;
 
 import com.bornfire.brf.entities.CBUAE_BRF1_9_Detail_Entity;
@@ -76,21 +87,35 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 	
 	@Autowired
 	CBUAE_BRF2_14_Detail_Archival_Repo CBUAE_BRF2_14_Detail_Archival_Repo;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
 	
 	
 	
 	
 	SimpleDateFormat dateformat = new SimpleDateFormat("dd-MMM-yyyy");
+
+	// Accepts 30/06/2025, 30-06-2025 and 30-Jun-2025
+	private Date parseReportDate(String value) throws ParseException {
+		String pattern = "dd-MMM-yyyy";
+		if (value.contains("/")) {
+			pattern = "dd/MM/yyyy";
+		} else if (value.matches("\\d{2}-\\d{2}-\\d{4}")) {
+			pattern = "dd-MM-yyyy";
+		}
+		return new SimpleDateFormat(pattern, java.util.Locale.ENGLISH).parse(value);
+	}
 	public ModelAndView getBRF2_14View(String reportId, String fromdate, String todate, String currency, String dtltype,
 			Pageable pageable, String type, String version) {
 
 		ModelAndView mv = new ModelAndView();
 		Session hs = sessionFactory.getCurrentSession();
 		
-		if (type.equals("ARCHIVAL") & version != null) {
+		if ("ARCHIVAL".equals(type) && version != null) {
 			List<CBUAE_BRF2_14_Summary_Archival_Entity> T1Master = new ArrayList<CBUAE_BRF2_14_Summary_Archival_Entity>();
 			try {
-				Date d1 = dateformat.parse(todate);
+				Date d1 = parseReportDate(todate);
 				T1Master = CBUAE_BRF2_14_Summary_Archival_Repo.getdatabydateListarchival(d1, version);
 
 			} catch (ParseException e) {
@@ -103,12 +128,12 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 		else {
 			List<CBUAE_BRF2_14_Summary_Entity> T1Master = new ArrayList<CBUAE_BRF2_14_Summary_Entity>();
 			try {
-				Date d1 = dateformat.parse(todate);
+				Date d1 = parseReportDate(todate);
 				// T1rep = t1CurProdServiceRepo.getT1CurProdServices(d1);
 
 				//T1Master = hs.createQuery("from  BRF1_REPORT_ENTITY a where a.report_date = ?1 ", BRF1_REPORT_ENTITY.class)
 					//	.setParameter(1, df.parse(todate)).getResultList();
-				 T1Master=BRF2_14_Summary_Repo.getdatabydateList(dateformat.parse(todate));
+				 T1Master=BRF2_14_Summary_Repo.getdatabydateList(parseReportDate(todate));
 			
 			} catch (ParseException e) {
 				e.printStackTrace();
@@ -135,10 +160,10 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 
 	    ModelAndView mv = new ModelAndView();
 	    
-	    if (type.equals("ARCHIVAL") & version != null) {
+	    if ("ARCHIVAL".equals(type) && version != null) {
 			List<CBUAE_BRF2_14_Detail_Archival_Entity> T1Dt1 = new ArrayList<CBUAE_BRF2_14_Detail_Archival_Entity>();
 			try {
-				Date d1 = dateformat.parse(todate);
+				Date d1 = parseReportDate(todate);
 				String rowId = null;
 				String columnId = null;
 
@@ -152,14 +177,14 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 				}
 
 				if (rowId != null && columnId != null) {
-					T1Dt1 = CBUAE_BRF2_14_Detail_Archival_Repo.GetDataByRowIdAndColumnId(rowId, columnId, dateformat.parse(todate),
+					T1Dt1 = CBUAE_BRF2_14_Detail_Archival_Repo.GetDataByRowIdAndColumnId(rowId, columnId, parseReportDate(todate),
 							version);
 
 					System.out.println("countavd" + T1Dt1.size());
 				} else {
 
-					T1Dt1 = CBUAE_BRF2_14_Detail_Archival_Repo.getdatabydateList(dateformat.parse(todate), version,currentPage,pageSize);
-					totalPages=CBUAE_BRF2_14_Detail_Archival_Repo.getdatacount(dateformat.parse(todate),version);
+					T1Dt1 = CBUAE_BRF2_14_Detail_Archival_Repo.getdatabydateList(parseReportDate(todate), version,currentPage,pageSize);
+					totalPages=CBUAE_BRF2_14_Detail_Archival_Repo.getdatacount(parseReportDate(todate),version);
 					mv.addObject("pagination","YES");
 				}
 
@@ -175,7 +200,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 	    	 List<CBUAE_BRF2_14_Detail_Entity> T1Dt1 = new ArrayList<CBUAE_BRF2_14_Detail_Entity>();
 
 	 	    try {
-	 	        Date d1 = dateformat.parse(todate);
+	 	        Date d1 = parseReportDate(todate);
 
 	 	        String rowId = null;
 	 	        String columnId = null;
@@ -190,11 +215,10 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 	 	        }
 
 	 	        if (rowId != null && columnId != null) {
-	 	            T1Dt1 = BRF2_14_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId,  dateformat.parse(todate));
+	 	            T1Dt1 = BRF2_14_DETAIL_Repo.GetDataByRowIdAndColumnId(rowId, columnId,  parseReportDate(todate));
 	 	        } else {
-	 	            T1Dt1 = BRF2_14_DETAIL_Repo.getdatabydateList(d1);
 	 	            T1Dt1 = BRF2_14_DETAIL_Repo.getdatabydateList(d1,currentPage,pageSize);
-	 	            totalPages=BRF2_14_DETAIL_Repo.getdatacount(dateformat.parse(todate));
+	 	            totalPages=BRF2_14_DETAIL_Repo.getdatacount(parseReportDate(todate));
 	 	            mv.addObject("pagination","YES");
 	 	        }
 
@@ -224,13 +248,13 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 	public byte[] getBRF2_14Excel(String filename,String reportId, String fromdate, String todate, String currency, String dtltype, String type, String version) throws Exception {
 		logger.info("Service: Starting Excel generation process in memory.");
 		
-		if (type.equals("ARCHIVAL") & version != null) {
+		if ("ARCHIVAL".equals(type) && version != null) {
 			byte[] ARCHIVALreport = getBRF2_14ExcelARCHIVAL(filename, reportId, fromdate, todate, currency, dtltype,
 					type, version);
 			return ARCHIVALreport;
 		}
 
-		List<CBUAE_BRF2_14_Summary_Entity> dataList =BRF2_14_Summary_Repo.getdatabydateList(dateformat.parse(todate)) ;
+		List<CBUAE_BRF2_14_Summary_Entity> dataList =BRF2_14_Summary_Repo.getdatabydateList(parseReportDate(todate)) ;
 
 		if (dataList.isEmpty()) {
 			logger.warn("Service: No data found for BRF2.14 report. Returning empty result.");
@@ -312,7 +336,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0030_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -323,7 +346,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0030_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -335,7 +357,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0030_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -346,7 +367,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0030_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -357,7 +377,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0030_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -368,7 +387,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0030_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -380,7 +398,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0030_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -391,7 +408,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0030_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -403,7 +419,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0030_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -415,7 +430,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0030_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -426,7 +440,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0030_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -438,7 +451,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0030_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -454,7 +466,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0040_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -465,7 +476,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0040_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -477,7 +487,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0040_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -488,7 +497,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0040_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -499,7 +507,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0040_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -510,7 +517,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0040_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -522,7 +528,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0040_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -533,7 +538,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0040_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -545,7 +549,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0040_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -557,7 +560,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0040_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -568,7 +570,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0040_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -580,7 +581,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0040_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -594,7 +594,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0050_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -605,7 +604,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0050_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -617,7 +615,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0050_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -628,7 +625,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0050_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -639,7 +635,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0050_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -650,7 +645,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0050_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -662,7 +656,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0050_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -673,7 +666,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0050_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -685,7 +677,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0050_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -697,7 +688,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0050_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -708,7 +698,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0050_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -720,7 +709,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0050_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -734,7 +722,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0070_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -745,7 +732,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0070_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -757,7 +743,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0070_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -768,7 +753,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0070_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -779,7 +763,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0070_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -790,7 +773,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0070_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -802,7 +784,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0070_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -813,7 +794,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0070_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -825,7 +805,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0070_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -837,7 +816,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0070_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -848,7 +826,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0070_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -860,7 +837,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0070_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -874,7 +850,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0080_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -885,7 +860,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0080_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -897,7 +871,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0080_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -908,7 +881,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0080_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -919,7 +891,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0080_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -930,7 +901,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0080_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -942,7 +912,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0080_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -953,7 +922,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0080_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -965,7 +933,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0080_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -977,7 +944,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0080_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -988,7 +954,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0080_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -1000,7 +965,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0080_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1014,7 +978,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0090_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1025,7 +988,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0090_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1037,7 +999,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0090_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -1048,7 +1009,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0090_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -1059,7 +1019,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0090_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -1070,7 +1029,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0090_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1082,7 +1040,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0090_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -1093,7 +1050,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0090_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -1105,7 +1061,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0090_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -1117,7 +1072,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0090_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1128,7 +1082,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0090_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -1140,7 +1093,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0090_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1154,7 +1106,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0100_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1165,7 +1116,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0100_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1177,7 +1127,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0100_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -1188,7 +1137,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0100_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -1199,7 +1147,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0100_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -1210,7 +1157,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0100_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1222,7 +1168,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0100_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -1233,7 +1178,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0100_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -1245,7 +1189,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0100_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -1257,7 +1200,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0100_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1268,7 +1210,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0100_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -1280,7 +1221,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0100_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1293,7 +1233,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0110_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1304,7 +1243,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0110_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1316,7 +1254,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0110_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -1327,7 +1264,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0110_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -1338,7 +1274,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0110_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -1349,7 +1284,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0110_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1361,7 +1295,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0110_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -1372,7 +1305,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0110_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -1384,7 +1316,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0110_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -1396,7 +1327,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0110_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1407,7 +1337,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0110_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -1419,7 +1348,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0110_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1433,7 +1361,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0120_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1444,7 +1371,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0120_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1456,7 +1382,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0120_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -1467,7 +1392,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0120_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -1478,7 +1402,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0120_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -1489,7 +1412,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0120_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1501,7 +1423,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0120_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -1512,7 +1433,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0120_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -1524,7 +1444,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0120_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -1536,7 +1455,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0120_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1547,7 +1465,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0120_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -1559,7 +1476,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0120_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1573,7 +1489,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0130_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1584,7 +1499,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0130_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1596,7 +1510,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0130_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -1607,7 +1520,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0130_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -1618,7 +1530,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0130_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -1629,7 +1540,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0130_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1641,7 +1551,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0130_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -1652,7 +1561,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0130_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -1664,7 +1572,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0130_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -1676,7 +1583,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0130_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1687,7 +1593,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0130_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -1699,7 +1604,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0130_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1713,7 +1617,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0150_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1724,7 +1627,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0150_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1736,7 +1638,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0150_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -1747,7 +1648,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0150_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -1758,7 +1658,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0150_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -1769,7 +1668,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0150_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1781,7 +1679,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0150_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -1792,7 +1689,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0150_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -1804,7 +1700,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0150_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -1816,7 +1711,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0150_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1827,7 +1721,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0150_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -1839,7 +1732,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0150_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1853,7 +1745,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0160_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -1864,7 +1755,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0160_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -1876,7 +1766,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0160_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -1887,7 +1776,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0160_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -1898,7 +1786,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0160_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -1909,7 +1796,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0160_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -1921,7 +1807,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0160_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -1932,7 +1817,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0160_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -1944,7 +1828,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0160_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -1956,7 +1839,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0160_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -1967,7 +1849,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0160_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -1979,7 +1860,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0160_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -1993,7 +1873,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0170_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2004,7 +1883,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0170_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2016,7 +1894,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0170_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -2027,7 +1904,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0170_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -2038,7 +1914,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0170_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -2049,7 +1924,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0170_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2061,7 +1935,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0170_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -2072,7 +1945,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0170_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -2084,7 +1956,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0170_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -2096,7 +1967,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0170_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2107,7 +1977,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0170_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -2119,7 +1988,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0170_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2133,7 +2001,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0190_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2144,7 +2011,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0190_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2156,7 +2022,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0190_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -2167,7 +2032,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0190_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -2178,7 +2042,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0190_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -2189,7 +2052,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0190_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2201,7 +2063,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0190_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -2212,7 +2073,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0190_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -2224,7 +2084,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0190_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -2236,7 +2095,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0190_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2247,7 +2105,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0190_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -2259,7 +2116,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0190_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2273,7 +2129,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0200_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2284,7 +2139,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0200_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2296,7 +2150,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0200_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -2307,7 +2160,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0200_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -2318,7 +2170,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0200_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -2329,7 +2180,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0200_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2341,7 +2191,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0200_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -2352,7 +2201,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0200_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -2364,7 +2212,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0200_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -2376,7 +2223,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0200_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2387,7 +2233,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0200_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -2399,143 +2244,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0200_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
-						cell15.setCellStyle(textStyle);
-					}//row29
-					row = sheet.getRow(28);
-					// Column E 
-					 cell4 = row.createCell(4);
-					if (record.getR0200_new_loan_in_month_resi() != null) {
-						cell4.setCellValue(record.getR0200_new_loan_in_month_resi().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-					
-				
-					// Column F 
-					 cell5 = row.createCell(5);
-					if (record.getR0200_min_interest_rate_resi() != null) {
-						cell5.setCellValue(record.getR0200_min_interest_rate_resi().doubleValue());
-						cell5.setCellStyle(numberStyle);
-					} else {
-						cell5.setCellValue("");
-						cell5.setCellStyle(textStyle);
-					}
-					
-					
-				
-					// Column G 
-					 cell6 = row.createCell(6);
-					if (record.getR0200_max_interest_rate_resi() != null) {
-						cell6.setCellValue(record.getR0200_max_interest_rate_resi().doubleValue());
-						cell6.setCellStyle(numberStyle);
-					} else {
-						cell6.setCellValue("");
-						cell6.setCellStyle(textStyle);
-					}
-					
-					
-					// Column H
-					 cell7 = row.createCell(7);
-					if (record.getR0200_weighted_interest_resi() != null) {
-						cell7.setCellValue(record.getR0200_weighted_interest_resi().doubleValue());
-						cell7.setCellStyle(numberStyle);
-					} else {
-						cell7.setCellValue("");
-						cell7.setCellStyle(textStyle);
-					}
-					
-					
-					// Column I 
-					 cell8 = row.createCell(8);
-					if (record.getR0200_total_loan_outstanding_resi() != null) {
-						cell8.setCellValue(record.getR0200_total_loan_outstanding_resi().doubleValue());
-						cell8.setCellStyle(numberStyle);
-					} else {
-						cell8.setCellValue("");
-						cell8.setCellStyle(textStyle);
-					}
-					
-					
-					// Column J 
-					 cell9 = row.createCell(9);
-					if (record.getR0200_total_interest_income_resi() != null) {
-						cell9.setCellValue(record.getR0200_total_interest_income_resi().doubleValue());
-						cell9.setCellStyle(numberStyle);
-					} else {
-						cell9.setCellValue("");
-						cell9.setCellStyle(textStyle);
-					}
-					
-					
-					
-					// Column K 
-					 cell10 = row.createCell(10);
-					if (record.getR0200_new_loan_in_month_nonresi() != null) {
-						cell10.setCellValue(record.getR0200_new_loan_in_month_nonresi().doubleValue());
-						cell10.setCellStyle(numberStyle);
-					} else {
-						cell10.setCellValue("");
-						cell10.setCellStyle(textStyle);
-					}
-					
-			
-					// Column L
-					 cell11 = row.createCell(11);
-					if (record.getR0200_min_interest_rate_nonresi() != null) {
-						cell11.setCellValue(record.getR0200_min_interest_rate_nonresi().doubleValue());
-						cell11.setCellStyle(numberStyle);
-					} else {
-						cell11.setCellValue("");
-						cell11.setCellStyle(textStyle);
-					}
-					
-					
-				
-					// Column M
-					 cell12 = row.createCell(12);
-					if (record.getR0200_max_interest_rate_nonresi() != null) {
-						cell12.setCellValue(record.getR0200_max_interest_rate_nonresi().doubleValue());
-						cell12.setCellStyle(numberStyle);
-					} else {
-						cell12.setCellValue("");
-						cell12.setCellStyle(textStyle);
-					}
-					
-					
-					
-					// Column N
-					 cell13 = row.createCell(13);
-					if (record.getR0200_weighted_interest_nonresi() != null) {
-						cell13.setCellValue(record.getR0200_weighted_interest_nonresi().doubleValue());
-						cell13.setCellStyle(numberStyle);
-					} else {
-						cell13.setCellValue("");
-						cell13.setCellStyle(textStyle);
-					}
-					
-		
-					// Column O
-					 cell14 = row.createCell(14);
-					if (record.getR0200_total_loan_outstanding_nonresi() != null) {
-						cell14.setCellValue(record.getR0200_total_loan_outstanding_nonresi().doubleValue());
-						cell14.setCellStyle(numberStyle);
-					} else {
-						cell14.setCellValue("");
-						cell14.setCellStyle(textStyle);
-					}
-					
-					
-				
-					// Column P
-					 cell15 = row.createCell(15);
-					if (record.getR0200_total_interest_income_nonresi() != null) {
-						cell15.setCellValue(record.getR0200_total_interest_income_nonresi().doubleValue());
-						cell15.setCellStyle(numberStyle);
-					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2549,7 +2257,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0210_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2560,7 +2267,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0210_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2572,7 +2278,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0210_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -2583,7 +2288,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0210_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -2594,7 +2298,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0210_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -2605,7 +2308,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0210_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2617,7 +2319,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0210_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -2628,7 +2329,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0210_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -2640,7 +2340,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0210_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -2652,7 +2351,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0210_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2663,7 +2361,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0210_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -2675,7 +2372,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0210_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2689,7 +2385,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0230_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2700,7 +2395,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0230_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2712,7 +2406,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0230_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -2723,7 +2416,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0230_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -2734,7 +2426,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0230_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -2745,7 +2436,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0230_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2757,7 +2447,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0230_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -2768,7 +2457,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0230_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -2780,7 +2468,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0230_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -2792,7 +2479,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0230_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2803,7 +2489,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0230_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -2815,7 +2500,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0230_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2829,7 +2513,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0240_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2840,7 +2523,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0240_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2852,7 +2534,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0240_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -2863,7 +2544,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0240_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -2874,7 +2554,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0240_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -2885,7 +2564,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0240_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -2897,7 +2575,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0240_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -2908,7 +2585,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0240_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -2920,7 +2596,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0240_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -2932,7 +2607,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0240_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -2943,7 +2617,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0240_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -2955,7 +2628,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0240_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -2969,7 +2641,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0250_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -2980,7 +2651,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0250_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -2992,7 +2662,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0250_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3003,7 +2672,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0250_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3014,7 +2682,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0250_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3025,7 +2692,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0250_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3037,7 +2703,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0250_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3048,7 +2713,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0250_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3060,7 +2724,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0250_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3072,7 +2735,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0250_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3083,7 +2745,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0250_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3095,7 +2756,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0250_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3109,7 +2769,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0260_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3120,7 +2779,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0260_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3132,7 +2790,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0260_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3143,7 +2800,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0260_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3154,7 +2810,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0260_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3165,7 +2820,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0260_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3177,7 +2831,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0260_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3188,7 +2841,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0260_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3200,7 +2852,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0260_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3212,7 +2863,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0260_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3223,7 +2873,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0260_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3235,7 +2884,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0260_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3249,7 +2897,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0270_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3260,7 +2907,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0270_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3272,7 +2918,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0270_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3283,7 +2928,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0270_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3294,7 +2938,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0270_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3305,7 +2948,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0270_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3317,7 +2959,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0270_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3328,7 +2969,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0270_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3340,7 +2980,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0270_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3352,7 +2991,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0270_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3363,7 +3001,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0270_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3375,7 +3012,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0270_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3389,7 +3025,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0280_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3400,7 +3035,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0280_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3412,7 +3046,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0280_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3423,7 +3056,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0280_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3434,7 +3066,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0280_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3445,7 +3076,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0280_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3457,7 +3087,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0280_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3468,7 +3097,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0280_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3480,7 +3108,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0280_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3492,7 +3119,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0280_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3503,7 +3129,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0280_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3515,7 +3140,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0280_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3529,7 +3153,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0290_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3540,7 +3163,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0290_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3552,7 +3174,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0290_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3563,7 +3184,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0290_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3574,7 +3194,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0290_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3585,7 +3204,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0290_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3597,7 +3215,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0290_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3608,7 +3225,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0290_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3620,7 +3236,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0290_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3632,7 +3247,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0290_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3643,7 +3257,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0290_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3655,7 +3268,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0290_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3670,7 +3282,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0300_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3681,7 +3292,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0300_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3693,7 +3303,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0300_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3704,7 +3313,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0300_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3715,7 +3323,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0300_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3726,7 +3333,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0300_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3738,7 +3344,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0300_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3749,7 +3354,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0300_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3761,7 +3365,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0300_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3773,7 +3376,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0300_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3784,7 +3386,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0300_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3796,7 +3397,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0300_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3810,7 +3410,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0310_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3821,7 +3420,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0310_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3833,7 +3431,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0310_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3844,7 +3441,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0310_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3855,7 +3451,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0310_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -3866,7 +3461,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0310_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -3878,7 +3472,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0310_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -3889,7 +3482,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0310_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -3901,7 +3493,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0310_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -3913,7 +3504,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0310_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -3924,7 +3514,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0310_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -3936,7 +3525,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0310_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -3950,7 +3538,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0320_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -3961,7 +3548,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0320_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -3973,7 +3559,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0320_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -3984,7 +3569,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0320_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -3995,7 +3579,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0320_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -4006,7 +3589,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0320_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -4018,7 +3600,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0320_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -4029,7 +3610,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0320_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -4041,7 +3621,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0320_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -4053,7 +3632,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0320_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -4064,7 +3642,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0320_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -4076,7 +3653,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0320_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -4090,7 +3666,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0330_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -4101,7 +3676,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0330_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -4113,7 +3687,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0330_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -4124,7 +3697,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0330_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -4135,7 +3707,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0330_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -4146,7 +3717,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0330_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -4158,7 +3728,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0330_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -4169,7 +3738,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0330_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -4181,7 +3749,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0330_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -4193,7 +3760,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0330_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -4204,7 +3770,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0330_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -4216,7 +3781,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0330_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -4229,7 +3793,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0350_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -4240,7 +3803,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0350_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -4252,7 +3814,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0350_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -4263,7 +3824,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0350_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -4274,7 +3834,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0350_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -4285,7 +3844,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0350_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -4297,7 +3855,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0350_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -4308,7 +3865,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0350_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -4320,7 +3876,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0350_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -4332,7 +3887,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0350_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -4343,7 +3897,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0350_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -4355,7 +3908,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0350_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -4369,7 +3921,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0360_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -4380,7 +3931,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0360_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -4392,7 +3942,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0360_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -4403,7 +3952,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0360_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -4414,7 +3962,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0360_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -4425,7 +3972,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0360_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -4437,7 +3983,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0360_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -4448,7 +3993,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0360_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -4460,7 +4004,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0360_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -4472,7 +4015,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0360_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -4483,7 +4025,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0360_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -4495,7 +4036,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0360_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -4509,7 +4049,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0380_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -4520,7 +4059,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0380_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -4532,7 +4070,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0380_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -4543,7 +4080,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0380_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -4554,7 +4090,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0380_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -4565,7 +4100,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0380_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -4577,7 +4111,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0380_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -4588,7 +4121,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0380_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -4600,7 +4132,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0380_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -4612,7 +4143,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0380_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -4623,7 +4153,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0380_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -4635,7 +4164,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0380_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -4649,7 +4177,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0390_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -4660,7 +4187,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0390_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -4672,7 +4198,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0390_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -4683,7 +4208,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0390_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -4694,7 +4218,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0390_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -4705,7 +4228,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0390_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -4717,7 +4239,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0390_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -4728,7 +4249,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0390_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -4740,7 +4260,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0390_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -4752,7 +4271,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0390_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -4763,7 +4281,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0390_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -4775,7 +4292,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0390_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -4789,7 +4305,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0400_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -4800,7 +4315,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0400_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -4812,7 +4326,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0400_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -4823,7 +4336,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0400_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -4834,7 +4346,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0400_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -4845,7 +4356,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0400_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -4857,7 +4367,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0400_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -4868,7 +4377,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0400_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -4880,7 +4388,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0400_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -4892,7 +4399,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0400_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -4903,7 +4409,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0400_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -4915,7 +4420,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0400_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -4928,7 +4432,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0410_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -4939,7 +4442,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0410_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -4951,7 +4453,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0410_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -4962,7 +4463,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0410_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -4973,7 +4473,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0410_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -4984,7 +4483,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0410_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -4996,7 +4494,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0410_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -5007,7 +4504,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0410_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -5019,7 +4515,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0410_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -5031,7 +4526,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0410_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -5042,7 +4536,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0410_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -5054,7 +4547,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0410_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -5068,7 +4560,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0420_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -5079,7 +4570,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0420_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -5091,7 +4581,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0420_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -5102,7 +4591,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0420_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -5113,7 +4601,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0420_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -5124,7 +4611,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0420_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -5136,7 +4622,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0420_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -5147,7 +4632,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0420_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -5159,7 +4643,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0420_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -5171,7 +4654,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0420_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -5182,7 +4664,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0420_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -5194,7 +4675,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0420_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -5208,7 +4688,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0430_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -5219,7 +4698,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0430_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -5231,7 +4709,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0430_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -5242,7 +4719,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0430_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -5253,7 +4729,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0430_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -5264,7 +4739,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0430_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -5276,7 +4750,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0430_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -5287,7 +4760,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0430_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -5299,7 +4771,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0430_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -5311,7 +4782,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0430_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -5322,7 +4792,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0430_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -5334,7 +4803,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0430_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -5360,7 +4828,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 	public byte[] getBRF2_14ExcelARCHIVAL(String filename,String reportId, String fromdate, String todate, String currency, String dtltype, String type, String version) throws Exception {
 		logger.info("Service: Starting Excel generation process in memory.");
 
-		List<CBUAE_BRF2_14_Summary_Archival_Entity> dataList =CBUAE_BRF2_14_Summary_Archival_Repo.getdatabydateListarchival(dateformat.parse(todate),version) ;
+		List<CBUAE_BRF2_14_Summary_Archival_Entity> dataList =CBUAE_BRF2_14_Summary_Archival_Repo.getdatabydateListarchival(parseReportDate(todate),version) ;
 
 		if (dataList.isEmpty()) {
 			logger.warn("Service: No data found for BRF2.14 report. Returning empty result.");
@@ -5442,7 +4910,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0030_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -5453,7 +4920,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0030_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -5465,7 +4931,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0030_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -5476,7 +4941,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0030_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -5487,7 +4951,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0030_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -5498,7 +4961,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0030_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -5510,7 +4972,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0030_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -5521,7 +4982,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0030_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -5533,7 +4993,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0030_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -5545,7 +5004,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0030_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -5556,7 +5014,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0030_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -5568,7 +5025,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0030_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -5584,7 +5040,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0040_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -5595,7 +5050,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0040_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -5607,7 +5061,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0040_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -5618,7 +5071,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0040_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -5629,7 +5081,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0040_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -5640,7 +5091,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0040_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -5652,7 +5102,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0040_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -5663,7 +5112,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0040_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -5675,7 +5123,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0040_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -5687,7 +5134,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0040_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -5698,7 +5144,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0040_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -5710,7 +5155,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0040_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -5724,7 +5168,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0050_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -5735,7 +5178,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0050_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -5747,7 +5189,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0050_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -5758,7 +5199,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0050_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -5769,7 +5209,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0050_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -5780,7 +5219,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0050_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -5792,7 +5230,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0050_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -5803,7 +5240,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0050_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -5815,7 +5251,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0050_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -5827,7 +5262,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0050_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -5838,7 +5272,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0050_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -5850,7 +5283,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0050_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -5864,7 +5296,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0070_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -5875,7 +5306,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0070_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -5887,7 +5317,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0070_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -5898,7 +5327,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0070_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -5909,7 +5337,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0070_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -5920,7 +5347,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0070_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -5932,7 +5358,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0070_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -5943,7 +5368,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0070_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -5955,7 +5379,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0070_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -5967,7 +5390,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0070_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -5978,7 +5400,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0070_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -5990,7 +5411,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0070_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -6004,7 +5424,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0080_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -6015,7 +5434,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0080_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -6027,7 +5445,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0080_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -6038,7 +5455,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0080_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -6049,7 +5465,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0080_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -6060,7 +5475,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0080_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -6072,7 +5486,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0080_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -6083,7 +5496,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0080_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -6095,7 +5507,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0080_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -6107,7 +5518,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0080_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -6118,7 +5528,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0080_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -6130,7 +5539,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0080_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -6144,7 +5552,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0090_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -6155,7 +5562,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0090_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -6167,7 +5573,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0090_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -6178,7 +5583,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0090_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -6189,7 +5593,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0090_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -6200,7 +5603,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0090_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -6212,7 +5614,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0090_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -6223,7 +5624,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0090_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -6235,7 +5635,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0090_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -6247,7 +5646,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0090_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -6258,7 +5656,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0090_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -6270,7 +5667,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0090_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -6284,7 +5680,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0100_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -6295,7 +5690,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0100_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -6307,7 +5701,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0100_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -6318,7 +5711,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0100_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -6329,7 +5721,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0100_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -6340,7 +5731,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0100_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -6352,7 +5742,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0100_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -6363,7 +5752,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0100_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -6375,7 +5763,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0100_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -6387,7 +5774,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0100_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -6398,7 +5784,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0100_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -6410,7 +5795,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0100_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -6423,7 +5807,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0110_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -6434,7 +5817,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0110_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -6446,7 +5828,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0110_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -6457,7 +5838,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0110_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -6468,7 +5848,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0110_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -6479,7 +5858,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0110_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -6491,7 +5869,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0110_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -6502,7 +5879,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0110_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -6514,7 +5890,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0110_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -6526,7 +5901,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0110_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -6537,7 +5911,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0110_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -6549,7 +5922,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0110_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -6563,7 +5935,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0120_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -6574,7 +5945,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0120_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -6586,7 +5956,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0120_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -6597,7 +5966,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0120_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -6608,7 +5976,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0120_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -6619,7 +5986,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0120_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -6631,7 +5997,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0120_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -6642,7 +6007,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0120_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -6654,7 +6018,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0120_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -6666,7 +6029,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0120_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -6677,7 +6039,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0120_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -6689,7 +6050,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0120_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -6703,7 +6063,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0130_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -6714,7 +6073,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0130_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -6726,7 +6084,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0130_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -6737,7 +6094,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0130_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -6748,7 +6104,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0130_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -6759,7 +6114,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0130_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -6771,7 +6125,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0130_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -6782,7 +6135,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0130_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -6794,7 +6146,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0130_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -6806,7 +6157,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0130_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -6817,7 +6167,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0130_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -6829,7 +6178,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0130_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -6843,7 +6191,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0150_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -6854,7 +6201,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0150_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -6866,7 +6212,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0150_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -6877,7 +6222,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0150_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -6888,7 +6232,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0150_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -6899,7 +6242,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0150_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -6911,7 +6253,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0150_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -6922,7 +6263,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0150_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -6934,7 +6274,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0150_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -6946,7 +6285,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0150_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -6957,7 +6295,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0150_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -6969,7 +6306,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0150_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -6983,7 +6319,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0160_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -6994,7 +6329,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0160_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -7006,7 +6340,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0160_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -7017,7 +6350,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0160_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -7028,7 +6360,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0160_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -7039,7 +6370,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0160_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -7051,7 +6381,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0160_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -7062,7 +6391,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0160_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -7074,7 +6402,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0160_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -7086,7 +6413,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0160_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -7097,7 +6423,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0160_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -7109,7 +6434,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0160_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -7123,7 +6447,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0170_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -7134,7 +6457,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0170_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -7146,7 +6468,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0170_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -7157,7 +6478,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0170_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -7168,7 +6488,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0170_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -7179,7 +6498,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0170_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -7191,7 +6509,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0170_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -7202,7 +6519,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0170_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -7214,7 +6530,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0170_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -7226,7 +6541,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0170_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -7237,7 +6551,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0170_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -7249,7 +6562,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0170_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -7263,7 +6575,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0190_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -7274,7 +6585,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0190_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -7286,7 +6596,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0190_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -7297,7 +6606,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0190_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -7308,7 +6616,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0190_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -7319,7 +6626,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0190_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -7331,7 +6637,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0190_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -7342,7 +6647,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0190_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -7354,7 +6658,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0190_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -7366,7 +6669,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0190_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -7377,7 +6679,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0190_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -7389,7 +6690,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0190_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -7403,7 +6703,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0200_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -7414,7 +6713,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0200_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -7426,7 +6724,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0200_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -7437,7 +6734,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0200_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -7448,7 +6744,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0200_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -7459,7 +6754,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0200_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -7471,7 +6765,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0200_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -7482,7 +6775,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0200_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -7494,7 +6786,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0200_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -7506,7 +6797,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0200_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -7517,7 +6807,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0200_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -7529,143 +6818,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0200_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
-						cell15.setCellStyle(textStyle);
-					}//row29
-					row = sheet.getRow(28);
-					// Column E 
-					 cell4 = row.createCell(4);
-					if (record.getR0200_new_loan_in_month_resi() != null) {
-						cell4.setCellValue(record.getR0200_new_loan_in_month_resi().doubleValue());
-						cell4.setCellStyle(numberStyle);
-					} else {
-						cell4.setCellValue("");
-						cell4.setCellStyle(textStyle);
-					}
-					
-				
-					// Column F 
-					 cell5 = row.createCell(5);
-					if (record.getR0200_min_interest_rate_resi() != null) {
-						cell5.setCellValue(record.getR0200_min_interest_rate_resi().doubleValue());
-						cell5.setCellStyle(numberStyle);
-					} else {
-						cell5.setCellValue("");
-						cell5.setCellStyle(textStyle);
-					}
-					
-					
-				
-					// Column G 
-					 cell6 = row.createCell(6);
-					if (record.getR0200_max_interest_rate_resi() != null) {
-						cell6.setCellValue(record.getR0200_max_interest_rate_resi().doubleValue());
-						cell6.setCellStyle(numberStyle);
-					} else {
-						cell6.setCellValue("");
-						cell6.setCellStyle(textStyle);
-					}
-					
-					
-					// Column H
-					 cell7 = row.createCell(7);
-					if (record.getR0200_weighted_interest_resi() != null) {
-						cell7.setCellValue(record.getR0200_weighted_interest_resi().doubleValue());
-						cell7.setCellStyle(numberStyle);
-					} else {
-						cell7.setCellValue("");
-						cell7.setCellStyle(textStyle);
-					}
-					
-					
-					// Column I 
-					 cell8 = row.createCell(8);
-					if (record.getR0200_total_loan_outstanding_resi() != null) {
-						cell8.setCellValue(record.getR0200_total_loan_outstanding_resi().doubleValue());
-						cell8.setCellStyle(numberStyle);
-					} else {
-						cell8.setCellValue("");
-						cell8.setCellStyle(textStyle);
-					}
-					
-					
-					// Column J 
-					 cell9 = row.createCell(9);
-					if (record.getR0200_total_interest_income_resi() != null) {
-						cell9.setCellValue(record.getR0200_total_interest_income_resi().doubleValue());
-						cell9.setCellStyle(numberStyle);
-					} else {
-						cell9.setCellValue("");
-						cell9.setCellStyle(textStyle);
-					}
-					
-					
-					
-					// Column K 
-					 cell10 = row.createCell(10);
-					if (record.getR0200_new_loan_in_month_nonresi() != null) {
-						cell10.setCellValue(record.getR0200_new_loan_in_month_nonresi().doubleValue());
-						cell10.setCellStyle(numberStyle);
-					} else {
-						cell10.setCellValue("");
-						cell10.setCellStyle(textStyle);
-					}
-					
-			
-					// Column L
-					 cell11 = row.createCell(11);
-					if (record.getR0200_min_interest_rate_nonresi() != null) {
-						cell11.setCellValue(record.getR0200_min_interest_rate_nonresi().doubleValue());
-						cell11.setCellStyle(numberStyle);
-					} else {
-						cell11.setCellValue("");
-						cell11.setCellStyle(textStyle);
-					}
-					
-					
-				
-					// Column M
-					 cell12 = row.createCell(12);
-					if (record.getR0200_max_interest_rate_nonresi() != null) {
-						cell12.setCellValue(record.getR0200_max_interest_rate_nonresi().doubleValue());
-						cell12.setCellStyle(numberStyle);
-					} else {
-						cell12.setCellValue("");
-						cell12.setCellStyle(textStyle);
-					}
-					
-					
-					
-					// Column N
-					 cell13 = row.createCell(13);
-					if (record.getR0200_weighted_interest_nonresi() != null) {
-						cell13.setCellValue(record.getR0200_weighted_interest_nonresi().doubleValue());
-						cell13.setCellStyle(numberStyle);
-					} else {
-						cell13.setCellValue("");
-						cell13.setCellStyle(textStyle);
-					}
-					
-		
-					// Column O
-					 cell14 = row.createCell(14);
-					if (record.getR0200_total_loan_outstanding_nonresi() != null) {
-						cell14.setCellValue(record.getR0200_total_loan_outstanding_nonresi().doubleValue());
-						cell14.setCellStyle(numberStyle);
-					} else {
-						cell14.setCellValue("");
-						cell14.setCellStyle(textStyle);
-					}
-					
-					
-				
-					// Column P
-					 cell15 = row.createCell(15);
-					if (record.getR0200_total_interest_income_nonresi() != null) {
-						cell15.setCellValue(record.getR0200_total_interest_income_nonresi().doubleValue());
-						cell15.setCellStyle(numberStyle);
-					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -7679,7 +6831,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0210_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -7690,7 +6841,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0210_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -7702,7 +6852,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0210_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -7713,7 +6862,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0210_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -7724,7 +6872,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0210_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -7735,7 +6882,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0210_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -7747,7 +6893,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0210_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -7758,7 +6903,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0210_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -7770,7 +6914,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0210_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -7782,7 +6925,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0210_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -7793,7 +6935,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0210_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -7805,7 +6946,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0210_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -7819,7 +6959,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0230_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -7830,7 +6969,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0230_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -7842,7 +6980,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0230_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -7853,7 +6990,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0230_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -7864,7 +7000,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0230_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -7875,7 +7010,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0230_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -7887,7 +7021,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0230_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -7898,7 +7031,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0230_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -7910,7 +7042,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0230_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -7922,7 +7053,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0230_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -7933,7 +7063,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0230_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -7945,7 +7074,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0230_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -7959,7 +7087,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0240_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -7970,7 +7097,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0240_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -7982,7 +7108,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0240_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -7993,7 +7118,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0240_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -8004,7 +7128,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0240_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -8015,7 +7138,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0240_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -8027,7 +7149,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0240_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -8038,7 +7159,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0240_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -8050,7 +7170,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0240_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -8062,7 +7181,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0240_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -8073,7 +7191,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0240_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -8085,7 +7202,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0240_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -8099,7 +7215,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0250_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -8110,7 +7225,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0250_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -8122,7 +7236,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0250_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -8133,7 +7246,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0250_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -8144,7 +7256,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0250_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -8155,7 +7266,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0250_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -8167,7 +7277,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0250_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -8178,7 +7287,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0250_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -8190,7 +7298,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0250_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -8202,7 +7309,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0250_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -8213,7 +7319,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0250_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -8225,7 +7330,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0250_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -8239,7 +7343,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0260_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -8250,7 +7353,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0260_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -8262,7 +7364,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0260_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -8273,7 +7374,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0260_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -8284,7 +7384,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0260_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -8295,7 +7394,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0260_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -8307,7 +7405,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0260_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -8318,7 +7415,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0260_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -8330,7 +7426,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0260_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -8342,7 +7437,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0260_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -8353,7 +7447,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0260_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -8365,7 +7458,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0260_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -8379,7 +7471,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0270_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -8390,7 +7481,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0270_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -8402,7 +7492,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0270_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -8413,7 +7502,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0270_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -8424,7 +7512,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0270_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -8435,7 +7522,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0270_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -8447,7 +7533,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0270_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -8458,7 +7543,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0270_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -8470,7 +7554,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0270_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -8482,7 +7565,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0270_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -8493,7 +7575,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0270_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -8505,7 +7586,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0270_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -8519,7 +7599,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0280_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -8530,7 +7609,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0280_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -8542,7 +7620,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0280_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -8553,7 +7630,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0280_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -8564,7 +7640,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0280_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -8575,7 +7650,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0280_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -8587,7 +7661,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0280_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -8598,7 +7671,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0280_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -8610,7 +7682,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0280_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -8622,7 +7693,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0280_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -8633,7 +7703,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0280_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -8645,7 +7714,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0280_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -8659,7 +7727,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0290_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -8670,7 +7737,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0290_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -8682,7 +7748,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0290_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -8693,7 +7758,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0290_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -8704,7 +7768,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0290_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -8715,7 +7778,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0290_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -8727,7 +7789,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0290_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -8738,7 +7799,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0290_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -8750,7 +7810,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0290_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -8762,7 +7821,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0290_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -8773,7 +7831,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0290_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -8785,7 +7842,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0290_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -8800,7 +7856,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0300_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -8811,7 +7866,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0300_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -8823,7 +7877,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0300_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -8834,7 +7887,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0300_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -8845,7 +7897,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0300_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -8856,7 +7907,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0300_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -8868,7 +7918,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0300_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -8879,7 +7928,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0300_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -8891,7 +7939,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0300_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -8903,7 +7950,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0300_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -8914,7 +7960,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0300_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -8926,7 +7971,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0300_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -8940,7 +7984,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0310_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -8951,7 +7994,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0310_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -8963,7 +8005,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0310_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -8974,7 +8015,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0310_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -8985,7 +8025,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0310_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -8996,7 +8035,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0310_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -9008,7 +8046,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0310_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -9019,7 +8056,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0310_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -9031,7 +8067,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0310_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -9043,7 +8078,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0310_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -9054,7 +8088,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0310_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -9066,7 +8099,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0310_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -9080,7 +8112,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0320_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -9091,7 +8122,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0320_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -9103,7 +8133,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0320_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -9114,7 +8143,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0320_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -9125,7 +8153,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0320_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -9136,7 +8163,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0320_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -9148,7 +8174,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0320_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -9159,7 +8184,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0320_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -9171,7 +8195,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0320_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -9183,7 +8206,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0320_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -9194,7 +8216,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0320_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -9206,7 +8227,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0320_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -9220,7 +8240,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0330_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -9231,7 +8250,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0330_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -9243,7 +8261,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0330_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -9254,7 +8271,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0330_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -9265,7 +8281,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0330_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -9276,7 +8291,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0330_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -9288,7 +8302,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0330_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -9299,7 +8312,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0330_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -9311,7 +8323,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0330_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -9323,7 +8334,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0330_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -9334,7 +8344,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0330_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -9346,7 +8355,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0330_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -9359,7 +8367,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0350_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -9370,7 +8377,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0350_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -9382,7 +8388,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0350_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -9393,7 +8398,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0350_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -9404,7 +8408,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0350_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -9415,7 +8418,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0350_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -9427,7 +8429,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0350_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -9438,7 +8439,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0350_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -9450,7 +8450,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0350_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -9462,7 +8461,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0350_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -9473,7 +8471,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0350_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -9485,7 +8482,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0350_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -9499,7 +8495,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0360_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -9510,7 +8505,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0360_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -9522,7 +8516,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0360_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -9533,7 +8526,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0360_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -9544,7 +8536,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0360_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -9555,7 +8546,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0360_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -9567,7 +8557,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0360_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -9578,7 +8567,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0360_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -9590,7 +8578,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0360_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -9602,7 +8589,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0360_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -9613,7 +8599,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0360_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -9625,7 +8610,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0360_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -9639,7 +8623,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0380_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -9650,7 +8633,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0380_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -9662,7 +8644,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0380_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -9673,7 +8654,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0380_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -9684,7 +8664,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0380_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -9695,7 +8674,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0380_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -9707,7 +8685,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0380_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -9718,7 +8695,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0380_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -9730,7 +8706,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0380_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -9742,7 +8717,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0380_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -9753,7 +8727,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0380_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -9765,7 +8738,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0380_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -9779,7 +8751,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0390_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -9790,7 +8761,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0390_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -9802,7 +8772,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0390_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -9813,7 +8782,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0390_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -9824,7 +8792,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0390_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -9835,7 +8802,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0390_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -9847,7 +8813,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0390_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -9858,7 +8823,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0390_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -9870,7 +8834,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0390_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -9882,7 +8845,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0390_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -9893,7 +8855,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0390_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -9905,7 +8866,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0390_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -9919,7 +8879,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0400_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -9930,7 +8889,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0400_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -9942,7 +8900,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0400_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -9953,7 +8910,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0400_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -9964,7 +8920,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0400_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -9975,7 +8930,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0400_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -9987,7 +8941,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0400_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -9998,7 +8951,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0400_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -10010,7 +8962,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0400_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -10022,7 +8973,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0400_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -10033,7 +8983,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0400_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -10045,7 +8994,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0400_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -10058,7 +9006,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0410_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -10069,7 +9016,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0410_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -10081,7 +9027,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0410_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -10092,7 +9037,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0410_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -10103,7 +9047,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0410_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -10114,7 +9057,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0410_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -10126,7 +9068,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0410_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -10137,7 +9078,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0410_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -10149,7 +9089,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0410_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -10161,7 +9100,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0410_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -10172,7 +9110,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0410_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -10184,7 +9121,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0410_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -10198,7 +9134,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0420_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -10209,7 +9144,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0420_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -10221,7 +9155,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0420_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -10232,7 +9165,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0420_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -10243,7 +9175,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0420_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -10254,7 +9185,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0420_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -10266,7 +9196,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0420_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -10277,7 +9206,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0420_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -10289,7 +9217,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0420_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -10301,7 +9228,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0420_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -10312,7 +9238,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0420_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -10324,7 +9249,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0420_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -10338,7 +9262,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell4.setCellValue(record.getR0430_new_loan_in_month_resi().doubleValue());
 						cell4.setCellStyle(numberStyle);
 					} else {
-						cell4.setCellValue("");
 						cell4.setCellStyle(textStyle);
 					}
 					
@@ -10349,7 +9272,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell5.setCellValue(record.getR0430_min_interest_rate_resi().doubleValue());
 						cell5.setCellStyle(numberStyle);
 					} else {
-						cell5.setCellValue("");
 						cell5.setCellStyle(textStyle);
 					}
 					
@@ -10361,7 +9283,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell6.setCellValue(record.getR0430_max_interest_rate_resi().doubleValue());
 						cell6.setCellStyle(numberStyle);
 					} else {
-						cell6.setCellValue("");
 						cell6.setCellStyle(textStyle);
 					}
 					
@@ -10372,7 +9293,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell7.setCellValue(record.getR0430_weighted_interest_resi().doubleValue());
 						cell7.setCellStyle(numberStyle);
 					} else {
-						cell7.setCellValue("");
 						cell7.setCellStyle(textStyle);
 					}
 					
@@ -10383,7 +9303,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell8.setCellValue(record.getR0430_total_loan_outstanding_resi().doubleValue());
 						cell8.setCellStyle(numberStyle);
 					} else {
-						cell8.setCellValue("");
 						cell8.setCellStyle(textStyle);
 					}
 					
@@ -10394,7 +9313,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell9.setCellValue(record.getR0430_total_interest_income_resi().doubleValue());
 						cell9.setCellStyle(numberStyle);
 					} else {
-						cell9.setCellValue("");
 						cell9.setCellStyle(textStyle);
 					}
 					
@@ -10406,7 +9324,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell10.setCellValue(record.getR0430_new_loan_in_month_nonresi().doubleValue());
 						cell10.setCellStyle(numberStyle);
 					} else {
-						cell10.setCellValue("");
 						cell10.setCellStyle(textStyle);
 					}
 					
@@ -10417,7 +9334,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell11.setCellValue(record.getR0430_min_interest_rate_nonresi().doubleValue());
 						cell11.setCellStyle(numberStyle);
 					} else {
-						cell11.setCellValue("");
 						cell11.setCellStyle(textStyle);
 					}
 					
@@ -10429,7 +9345,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell12.setCellValue(record.getR0430_max_interest_rate_nonresi().doubleValue());
 						cell12.setCellStyle(numberStyle);
 					} else {
-						cell12.setCellValue("");
 						cell12.setCellStyle(textStyle);
 					}
 					
@@ -10441,7 +9356,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell13.setCellValue(record.getR0430_weighted_interest_nonresi().doubleValue());
 						cell13.setCellStyle(numberStyle);
 					} else {
-						cell13.setCellValue("");
 						cell13.setCellStyle(textStyle);
 					}
 					
@@ -10452,7 +9366,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell14.setCellValue(record.getR0430_total_loan_outstanding_nonresi().doubleValue());
 						cell14.setCellStyle(numberStyle);
 					} else {
-						cell14.setCellValue("");
 						cell14.setCellStyle(textStyle);
 					}
 					
@@ -10464,7 +9377,6 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 						cell15.setCellValue(record.getR0430_total_interest_income_nonresi().doubleValue());
 						cell15.setCellStyle(numberStyle);
 					} else {
-						cell15.setCellValue("");
 						cell15.setCellStyle(textStyle);
 					}
 					
@@ -10488,7 +9400,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 	    try {
 	        logger.info("Generating Excel for BRF2_14 Details...");
 	        
-	        if (type.equals("ARCHIVAL") & version != null) {
+	        if ("ARCHIVAL".equals(type) && version != null) {
 				byte[] ARCHIVALreport = getBRF2_14DetailExcelARCHIVAL(filename, fromdate, todate, currency, dtltype,
 						type, version);
 				return ARCHIVALreport;
@@ -10557,7 +9469,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 	        }
 
 	        // Get data
-	        Date parsedToDate = new SimpleDateFormat("dd/MM/yyyy").parse(todate);
+	        Date parsedToDate = parseReportDate(todate);
 	        List<CBUAE_BRF2_14_Detail_Entity> reportData = BRF2_14_DETAIL_Repo.getdatabydateList(parsedToDate);
 
 	        if (reportData != null && !reportData.isEmpty()) {
@@ -10678,7 +9590,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 	        }
 
 	        // Get data
-	        Date parsedToDate = new SimpleDateFormat("dd/MM/yyyy").parse(todate);
+	        Date parsedToDate = parseReportDate(todate);
 	        List<CBUAE_BRF2_14_Detail_Archival_Entity> reportData = CBUAE_BRF2_14_Detail_Archival_Repo.getdatabydateList(parsedToDate,version);
 
 	        if (reportData != null && !reportData.isEmpty()) {
@@ -10738,7 +9650,7 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 			System.out.println(BRF2_14Archivallist.size());
 		} catch (Exception e) {
 			// Log the exception
-			System.err.println("Error fetching BRF5_17 Archival data: " + e.getMessage());
+			System.err.println("Error fetching BRF2_14 Archival data: " + e.getMessage());
 			e.printStackTrace();
 
 			// Optionally, you can rethrow it or return empty list
@@ -10746,7 +9658,190 @@ private static final Logger logger = LoggerFactory.getLogger(CBUAE_BRF2_14_Repor
 		}
 		return BRF2_14Archivallist;
 	}
-	
+
+	public ModelAndView getViewOrEditPage(String custId, String acctNo, String formMode, String reportDate) {
+		ModelAndView mv = new ModelAndView("BRF/BRF2_14");
+		if (acctNo != null && !acctNo.isEmpty()) {
+			try {
+				List<Map<String, Object>> rows;
+				if (reportDate != null && !reportDate.trim().isEmpty()) {
+					Date parsedDate = parseReportDate(reportDate.trim());
+					java.sql.Date sqlDate = new java.sql.Date(parsedDate.getTime());
+					if (custId != null && !custId.trim().isEmpty()) {
+						rows = jdbcTemplate.queryForList(
+								"SELECT * FROM CBUAE_BRF2_14_DETAILTABLE WHERE TRUNC(REPORT_DATE) = ? AND ACCT_NUMBER = ? AND CUST_ID = ?",
+								sqlDate, acctNo, custId.trim());
+					} else {
+						rows = jdbcTemplate.queryForList(
+								"SELECT * FROM CBUAE_BRF2_14_DETAILTABLE WHERE TRUNC(REPORT_DATE) = ? AND ACCT_NUMBER = ?",
+								sqlDate, acctNo);
+					}
+				} else {
+					rows = jdbcTemplate.queryForList(
+							"SELECT * FROM CBUAE_BRF2_14_DETAILTABLE WHERE ACCT_NUMBER = ?", acctNo);
+				}
+				if (!rows.isEmpty()) {
+					Map<String, Object> r = rows.get(0);
+					CBUAE_BRF2_14_Detail_Entity entity = new CBUAE_BRF2_14_Detail_Entity();
+					entity.setCustId((String) r.get("CUST_ID"));
+					entity.setAcctNumber((String) r.get("ACCT_NUMBER"));
+					entity.setAcctName((String) r.get("ACCT_NAME"));
+					Object bal = r.get("ACCT_BALANCE_IN_AED");
+					if (bal instanceof BigDecimal) {
+						entity.setAcctBalanceInAed((BigDecimal) bal);
+					} else if (bal instanceof Number) {
+						entity.setAcctBalanceInAed(new BigDecimal(bal.toString()));
+					}
+					entity.setRowId((String) r.get("ROW_ID"));
+					entity.setColumnId((String) r.get("COLUMN_ID"));
+					if (r.get("REPORT_DATE") instanceof Date) {
+						Date rowDate = (Date) r.get("REPORT_DATE");
+						entity.setReportDate(rowDate);
+						mv.addObject("asondate", new SimpleDateFormat("dd/MM/yyyy").format(rowDate));
+					}
+					mv.addObject("BRF2_14", entity);
+				}
+			} catch (Exception e) {
+				logger.error("Error fetching BRF2_14 detail record for ACCT_NO: {}", acctNo, e);
+			}
+		}
+		mv.addObject("custId", custId);
+		mv.addObject("acctNo", acctNo);
+		mv.addObject("displaymode", "edit");
+		mv.addObject("formmode", (formMode != null ? formMode : "edit"));
+		return mv;
+	}
+
+
+	@Transactional
+public ResponseEntity<?> updateDetailEdit(HttpServletRequest request) {
+    try {
+        String custId = request.getParameter("custId");
+        String acctNo = request.getParameter("acctNumber");
+        String rowId = request.getParameter("rowId");
+        String columnId = request.getParameter("columnId");
+        String balanceStr = request.getParameter("acctBalanceInAed");
+        String acctName = request.getParameter("acctName");
+        String reportDateStr = request.getParameter("reportDate");
+
+        logger.info(
+                "Received update for BRF2_14 ACCT_NO: {}, CUST_ID: {}, ROW_ID: {}, COLUMN_ID: {}",
+                acctNo, custId, rowId, columnId);
+
+        if (acctNo == null || acctNo.isEmpty()
+                || reportDateStr == null || reportDateStr.isEmpty()
+                || custId == null || custId.isEmpty()
+                || rowId == null || rowId.isEmpty()
+                || columnId == null || columnId.isEmpty()) {
+
+            return ResponseEntity.badRequest().body("Account key fields missing!");
+        }
+
+        Date reportDate = new SimpleDateFormat("yyyy-MM-dd").parse(reportDateStr);
+        java.sql.Date sqlDate = new java.sql.Date(reportDate.getTime());
+
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT ACCT_NAME, ACCT_BALANCE_IN_AED " +
+                "FROM CBUAE_BRF2_14_DETAILTABLE " +
+                "WHERE TRUNC(REPORT_DATE) = ? " +
+                "AND ACCT_NUMBER = ? AND CUST_ID = ? " +
+                "AND ROW_ID = ? AND COLUMN_ID = ?",
+                sqlDate, acctNo, custId, rowId, columnId);
+
+        if (rows.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Record not found for update.");
+        }
+
+        Map<String, Object> existingRow = rows.get(0);
+
+        String existingAcctName = (String) existingRow.get("ACCT_NAME");
+
+        Object existingBalObj = existingRow.get("ACCT_BALANCE_IN_AED");
+
+        BigDecimal existingBalance =
+                existingBalObj instanceof BigDecimal
+                        ? (BigDecimal) existingBalObj
+                        : (existingBalObj instanceof Number
+                                ? new BigDecimal(existingBalObj.toString())
+                                : null);
+
+        boolean isChanged = false;
+
+        String updateAcctName = existingAcctName;
+        BigDecimal updateBalance = existingBalance;
+
+        if (acctName != null && !acctName.isEmpty()
+                && (existingAcctName == null || !existingAcctName.equals(acctName))) {
+
+            updateAcctName = acctName;
+            isChanged = true;
+        }
+
+        if (balanceStr != null && !balanceStr.isEmpty()) {
+
+            BigDecimal newBalance = new BigDecimal(balanceStr);
+
+            if (existingBalance == null
+                    || existingBalance.compareTo(newBalance) != 0) {
+
+                updateBalance = newBalance;
+                isChanged = true;
+            }
+        }
+
+        if (isChanged) {
+
+            jdbcTemplate.update(
+                    "UPDATE CBUAE_BRF2_14_DETAILTABLE " +
+                    "SET ACCT_NAME = ?, ACCT_BALANCE_IN_AED = ? " +
+                    "WHERE TRUNC(REPORT_DATE) = ? " +
+                    "AND ACCT_NUMBER = ? AND CUST_ID = ? " +
+                    "AND ROW_ID = ? AND COLUMN_ID = ?",
+                    updateAcctName, updateBalance, sqlDate,
+                    acctNo, custId, rowId, columnId);
+
+            jdbcTemplate.update(
+                    "UPDATE CBUAE_BRF2_14_SUMMARYTABLE " +
+                    "SET ENTITY_FLG = 'N' " +
+                    "WHERE TRUNC(REPORT_DATE) = ?",
+                    sqlDate);
+
+            String formattedDate =
+                    new SimpleDateFormat("dd-MM-yyyy").format(reportDate);
+
+            // Spring Boot 3.x compatible implementation
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+
+                @Override
+                public void afterCommit() {
+                    try {
+                        jdbcTemplate.update(
+                                "BEGIN CBUAE_BRF2_14_SUMMARY_PROCEDURE(?); END;",
+                                formattedDate);
+
+                    } catch (Exception e) {
+                        logger.error(
+                                "Error executing CBUAE_BRF2_14_SUMMARY_PROCEDURE after commit",
+                                e);
+                    }
+                }
+            });
+
+            return ResponseEntity.ok("Record updated successfully!");
+        }
+
+        return ResponseEntity.ok("No changes were made.");
+
+    } catch (Exception e) {
+
+        logger.error("Error updating BRF2_14 record", e);
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Error updating record: " + e.getMessage());
+    }
+}
 
 }
 
