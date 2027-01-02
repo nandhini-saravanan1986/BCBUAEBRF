@@ -1587,6 +1587,10 @@ public class RegulatoryReportServices {
 				case "BRF2_14":
 				    response = cbuae_brf2_14_reportservice.updateDetailEdit(request);
 				    break;
+				    
+				case "BRF2_16":
+				    response = cbuae_brf2_16_reportservice.updateDetailEdit(request);
+				    break;
 				default:
 					logger.warn("Unsupported report ID: {}", reportId);
 					response = ResponseEntity.badRequest()

@@ -521,7 +521,24 @@ public class CBUAE_BRF2_7_Summary_Entity {
 	private BigDecimal r0370_3_to_5_years;
 	private BigDecimal r0370_greater_than_5_years;
 	private BigDecimal r0370_total;
+	
 	private String r0380_product;
+	private BigDecimal r0380_overdue;
+	private BigDecimal r0380_overdraft;
+	private BigDecimal r0380_0_to_7_days;
+	private BigDecimal r0380_8_to_14_days;
+	private BigDecimal r0380_15_days_to_1_month;
+	private BigDecimal r0380_1_to_2_months;
+	private BigDecimal r0380_2_to_3_months;
+	private BigDecimal r0380_3_to_6_months;
+	private BigDecimal r0380_6_to_12_months;
+	private BigDecimal r0380_1_to_3_years;
+	private BigDecimal r0380_3_to_5_years;
+	private BigDecimal r0380_greater_than_5_years;
+	private BigDecimal r0380_total;
+	
+	
+	
 	private String r0390_product;
 	private BigDecimal r0390_overdue;
 	private BigDecimal r0390_overdraft;
@@ -802,6 +819,70 @@ public class CBUAE_BRF2_7_Summary_Entity {
 	private BigDecimal r0580_3_to_5_years;
 	private BigDecimal r0580_greater_than_5_years;
 	private BigDecimal r0580_total;
+	
+	private String r0590_product;
+	private BigDecimal r0590_overdue;
+	private BigDecimal r0590_overdraft;
+	private BigDecimal r0590_0_to_7_days;
+	private BigDecimal r0590_8_to_14_days;
+	private BigDecimal r0590_15_days_to_1_month;
+	private BigDecimal r0590_1_to_2_months;
+	private BigDecimal r0590_2_to_3_months;
+	private BigDecimal r0590_3_to_6_months;
+	private BigDecimal r0590_6_to_12_months;
+	private BigDecimal r0590_1_to_3_years;
+	private BigDecimal r0590_3_to_5_years;
+	private BigDecimal r0590_greater_than_5_years;
+	private BigDecimal r0590_total;
+
+	private String r0600_product;
+	private BigDecimal r0600_overdue;
+	private BigDecimal r0600_overdraft;
+	private BigDecimal r0600_0_to_7_days;
+	private BigDecimal r0600_8_to_14_days;
+	private BigDecimal r0600_15_days_to_1_month;
+	private BigDecimal r0600_1_to_2_months;
+	private BigDecimal r0600_2_to_3_months;
+	private BigDecimal r0600_3_to_6_months;
+	private BigDecimal r0600_6_to_12_months;
+	private BigDecimal r0600_1_to_3_years;
+	private BigDecimal r0600_3_to_5_years;
+	private BigDecimal r0600_greater_than_5_years;
+	private BigDecimal r0600_total;
+
+	private String r0610_product;
+	private BigDecimal r0610_overdue;
+	private BigDecimal r0610_overdraft;
+	private BigDecimal r0610_0_to_7_days;
+	private BigDecimal r0610_8_to_14_days;
+	private BigDecimal r0610_15_days_to_1_month;
+	private BigDecimal r0610_1_to_2_months;
+	private BigDecimal r0610_2_to_3_months;
+	private BigDecimal r0610_3_to_6_months;
+	private BigDecimal r0610_6_to_12_months;
+	private BigDecimal r0610_1_to_3_years;
+	private BigDecimal r0610_3_to_5_years;
+	private BigDecimal r0610_greater_than_5_years;
+	private BigDecimal r0610_total;
+
+	private String r0620_product;
+	private BigDecimal r0620_overdue;
+	private BigDecimal r0620_overdraft;
+	private BigDecimal r0620_0_to_7_days;
+	private BigDecimal r0620_8_to_14_days;
+	private BigDecimal r0620_15_days_to_1_month;
+	private BigDecimal r0620_1_to_2_months;
+	private BigDecimal r0620_2_to_3_months;
+	private BigDecimal r0620_3_to_6_months;
+	private BigDecimal r0620_6_to_12_months;
+	private BigDecimal r0620_1_to_3_years;
+	private BigDecimal r0620_3_to_5_years;
+	private BigDecimal r0620_greater_than_5_years;
+	private BigDecimal r0620_total;
+	
+	
+	
+	
 	@Temporal(TemporalType.DATE)
 	@DateTimeFormat(pattern = "dd/MM/yyyy")
 	@Id
@@ -5580,6 +5661,423 @@ public class CBUAE_BRF2_7_Summary_Entity {
 		this.delete_flg = delete_flg;
 	}
 	
+	
+	
+	public BigDecimal getR0380_overdue() {
+		return r0380_overdue;
+	}
+	public void setR0380_overdue(BigDecimal r0380_overdue) {
+		this.r0380_overdue = r0380_overdue;
+	}
+	public BigDecimal getR0380_overdraft() {
+		return r0380_overdraft;
+	}
+	public void setR0380_overdraft(BigDecimal r0380_overdraft) {
+		this.r0380_overdraft = r0380_overdraft;
+	}
+	public BigDecimal getR0380_0_to_7_days() {
+		return r0380_0_to_7_days;
+	}
+	public void setR0380_0_to_7_days(BigDecimal r0380_0_to_7_days) {
+		this.r0380_0_to_7_days = r0380_0_to_7_days;
+	}
+	public BigDecimal getR0380_8_to_14_days() {
+		return r0380_8_to_14_days;
+	}
+	public void setR0380_8_to_14_days(BigDecimal r0380_8_to_14_days) {
+		this.r0380_8_to_14_days = r0380_8_to_14_days;
+	}
+	public BigDecimal getR0380_15_days_to_1_month() {
+		return r0380_15_days_to_1_month;
+	}
+	public void setR0380_15_days_to_1_month(BigDecimal r0380_15_days_to_1_month) {
+		this.r0380_15_days_to_1_month = r0380_15_days_to_1_month;
+	}
+	public BigDecimal getR0380_1_to_2_months() {
+		return r0380_1_to_2_months;
+	}
+	public void setR0380_1_to_2_months(BigDecimal r0380_1_to_2_months) {
+		this.r0380_1_to_2_months = r0380_1_to_2_months;
+	}
+	public BigDecimal getR0380_2_to_3_months() {
+		return r0380_2_to_3_months;
+	}
+	public void setR0380_2_to_3_months(BigDecimal r0380_2_to_3_months) {
+		this.r0380_2_to_3_months = r0380_2_to_3_months;
+	}
+	public BigDecimal getR0380_3_to_6_months() {
+		return r0380_3_to_6_months;
+	}
+	public void setR0380_3_to_6_months(BigDecimal r0380_3_to_6_months) {
+		this.r0380_3_to_6_months = r0380_3_to_6_months;
+	}
+	public BigDecimal getR0380_6_to_12_months() {
+		return r0380_6_to_12_months;
+	}
+	public void setR0380_6_to_12_months(BigDecimal r0380_6_to_12_months) {
+		this.r0380_6_to_12_months = r0380_6_to_12_months;
+	}
+	public BigDecimal getR0380_1_to_3_years() {
+		return r0380_1_to_3_years;
+	}
+	public void setR0380_1_to_3_years(BigDecimal r0380_1_to_3_years) {
+		this.r0380_1_to_3_years = r0380_1_to_3_years;
+	}
+	public BigDecimal getR0380_3_to_5_years() {
+		return r0380_3_to_5_years;
+	}
+	public void setR0380_3_to_5_years(BigDecimal r0380_3_to_5_years) {
+		this.r0380_3_to_5_years = r0380_3_to_5_years;
+	}
+	public BigDecimal getR0380_greater_than_5_years() {
+		return r0380_greater_than_5_years;
+	}
+	public void setR0380_greater_than_5_years(BigDecimal r0380_greater_than_5_years) {
+		this.r0380_greater_than_5_years = r0380_greater_than_5_years;
+	}
+	public BigDecimal getR0380_total() {
+		return r0380_total;
+	}
+	public void setR0380_total(BigDecimal r0380_total) {
+		this.r0380_total = r0380_total;
+	}
+	
+	public String getR0590_product() {
+		return r0590_product;
+	}
+	public void setR0590_product(String r0590_product) {
+		this.r0590_product = r0590_product;
+	}
+	public BigDecimal getR0590_overdue() {
+		return r0590_overdue;
+	}
+	public void setR0590_overdue(BigDecimal r0590_overdue) {
+		this.r0590_overdue = r0590_overdue;
+	}
+	public BigDecimal getR0590_overdraft() {
+		return r0590_overdraft;
+	}
+	public void setR0590_overdraft(BigDecimal r0590_overdraft) {
+		this.r0590_overdraft = r0590_overdraft;
+	}
+	public BigDecimal getR0590_0_to_7_days() {
+		return r0590_0_to_7_days;
+	}
+	public void setR0590_0_to_7_days(BigDecimal r0590_0_to_7_days) {
+		this.r0590_0_to_7_days = r0590_0_to_7_days;
+	}
+	public BigDecimal getR0590_8_to_14_days() {
+		return r0590_8_to_14_days;
+	}
+	public void setR0590_8_to_14_days(BigDecimal r0590_8_to_14_days) {
+		this.r0590_8_to_14_days = r0590_8_to_14_days;
+	}
+	public BigDecimal getR0590_15_days_to_1_month() {
+		return r0590_15_days_to_1_month;
+	}
+	public void setR0590_15_days_to_1_month(BigDecimal r0590_15_days_to_1_month) {
+		this.r0590_15_days_to_1_month = r0590_15_days_to_1_month;
+	}
+	public BigDecimal getR0590_1_to_2_months() {
+		return r0590_1_to_2_months;
+	}
+	public void setR0590_1_to_2_months(BigDecimal r0590_1_to_2_months) {
+		this.r0590_1_to_2_months = r0590_1_to_2_months;
+	}
+	public BigDecimal getR0590_2_to_3_months() {
+		return r0590_2_to_3_months;
+	}
+	public void setR0590_2_to_3_months(BigDecimal r0590_2_to_3_months) {
+		this.r0590_2_to_3_months = r0590_2_to_3_months;
+	}
+	public BigDecimal getR0590_3_to_6_months() {
+		return r0590_3_to_6_months;
+	}
+	public void setR0590_3_to_6_months(BigDecimal r0590_3_to_6_months) {
+		this.r0590_3_to_6_months = r0590_3_to_6_months;
+	}
+	public BigDecimal getR0590_6_to_12_months() {
+		return r0590_6_to_12_months;
+	}
+	public void setR0590_6_to_12_months(BigDecimal r0590_6_to_12_months) {
+		this.r0590_6_to_12_months = r0590_6_to_12_months;
+	}
+	public BigDecimal getR0590_1_to_3_years() {
+		return r0590_1_to_3_years;
+	}
+	public void setR0590_1_to_3_years(BigDecimal r0590_1_to_3_years) {
+		this.r0590_1_to_3_years = r0590_1_to_3_years;
+	}
+	public BigDecimal getR0590_3_to_5_years() {
+		return r0590_3_to_5_years;
+	}
+	public void setR0590_3_to_5_years(BigDecimal r0590_3_to_5_years) {
+		this.r0590_3_to_5_years = r0590_3_to_5_years;
+	}
+	public BigDecimal getR0590_greater_than_5_years() {
+		return r0590_greater_than_5_years;
+	}
+	public void setR0590_greater_than_5_years(BigDecimal r0590_greater_than_5_years) {
+		this.r0590_greater_than_5_years = r0590_greater_than_5_years;
+	}
+	public BigDecimal getR0590_total() {
+		return r0590_total;
+	}
+	public void setR0590_total(BigDecimal r0590_total) {
+		this.r0590_total = r0590_total;
+	}
+	public String getR0600_product() {
+		return r0600_product;
+	}
+	public void setR0600_product(String r0600_product) {
+		this.r0600_product = r0600_product;
+	}
+	public BigDecimal getR0600_overdue() {
+		return r0600_overdue;
+	}
+	public void setR0600_overdue(BigDecimal r0600_overdue) {
+		this.r0600_overdue = r0600_overdue;
+	}
+	public BigDecimal getR0600_overdraft() {
+		return r0600_overdraft;
+	}
+	public void setR0600_overdraft(BigDecimal r0600_overdraft) {
+		this.r0600_overdraft = r0600_overdraft;
+	}
+	public BigDecimal getR0600_0_to_7_days() {
+		return r0600_0_to_7_days;
+	}
+	public void setR0600_0_to_7_days(BigDecimal r0600_0_to_7_days) {
+		this.r0600_0_to_7_days = r0600_0_to_7_days;
+	}
+	public BigDecimal getR0600_8_to_14_days() {
+		return r0600_8_to_14_days;
+	}
+	public void setR0600_8_to_14_days(BigDecimal r0600_8_to_14_days) {
+		this.r0600_8_to_14_days = r0600_8_to_14_days;
+	}
+	public BigDecimal getR0600_15_days_to_1_month() {
+		return r0600_15_days_to_1_month;
+	}
+	public void setR0600_15_days_to_1_month(BigDecimal r0600_15_days_to_1_month) {
+		this.r0600_15_days_to_1_month = r0600_15_days_to_1_month;
+	}
+	public BigDecimal getR0600_1_to_2_months() {
+		return r0600_1_to_2_months;
+	}
+	public void setR0600_1_to_2_months(BigDecimal r0600_1_to_2_months) {
+		this.r0600_1_to_2_months = r0600_1_to_2_months;
+	}
+	public BigDecimal getR0600_2_to_3_months() {
+		return r0600_2_to_3_months;
+	}
+	public void setR0600_2_to_3_months(BigDecimal r0600_2_to_3_months) {
+		this.r0600_2_to_3_months = r0600_2_to_3_months;
+	}
+	public BigDecimal getR0600_3_to_6_months() {
+		return r0600_3_to_6_months;
+	}
+	public void setR0600_3_to_6_months(BigDecimal r0600_3_to_6_months) {
+		this.r0600_3_to_6_months = r0600_3_to_6_months;
+	}
+	public BigDecimal getR0600_6_to_12_months() {
+		return r0600_6_to_12_months;
+	}
+	public void setR0600_6_to_12_months(BigDecimal r0600_6_to_12_months) {
+		this.r0600_6_to_12_months = r0600_6_to_12_months;
+	}
+	public BigDecimal getR0600_1_to_3_years() {
+		return r0600_1_to_3_years;
+	}
+	public void setR0600_1_to_3_years(BigDecimal r0600_1_to_3_years) {
+		this.r0600_1_to_3_years = r0600_1_to_3_years;
+	}
+	public BigDecimal getR0600_3_to_5_years() {
+		return r0600_3_to_5_years;
+	}
+	public void setR0600_3_to_5_years(BigDecimal r0600_3_to_5_years) {
+		this.r0600_3_to_5_years = r0600_3_to_5_years;
+	}
+	public BigDecimal getR0600_greater_than_5_years() {
+		return r0600_greater_than_5_years;
+	}
+	public void setR0600_greater_than_5_years(BigDecimal r0600_greater_than_5_years) {
+		this.r0600_greater_than_5_years = r0600_greater_than_5_years;
+	}
+	public BigDecimal getR0600_total() {
+		return r0600_total;
+	}
+	public void setR0600_total(BigDecimal r0600_total) {
+		this.r0600_total = r0600_total;
+	}
+	public String getR0610_product() {
+		return r0610_product;
+	}
+	public void setR0610_product(String r0610_product) {
+		this.r0610_product = r0610_product;
+	}
+	public BigDecimal getR0610_overdue() {
+		return r0610_overdue;
+	}
+	public void setR0610_overdue(BigDecimal r0610_overdue) {
+		this.r0610_overdue = r0610_overdue;
+	}
+	public BigDecimal getR0610_overdraft() {
+		return r0610_overdraft;
+	}
+	public void setR0610_overdraft(BigDecimal r0610_overdraft) {
+		this.r0610_overdraft = r0610_overdraft;
+	}
+	public BigDecimal getR0610_0_to_7_days() {
+		return r0610_0_to_7_days;
+	}
+	public void setR0610_0_to_7_days(BigDecimal r0610_0_to_7_days) {
+		this.r0610_0_to_7_days = r0610_0_to_7_days;
+	}
+	public BigDecimal getR0610_8_to_14_days() {
+		return r0610_8_to_14_days;
+	}
+	public void setR0610_8_to_14_days(BigDecimal r0610_8_to_14_days) {
+		this.r0610_8_to_14_days = r0610_8_to_14_days;
+	}
+	public BigDecimal getR0610_15_days_to_1_month() {
+		return r0610_15_days_to_1_month;
+	}
+	public void setR0610_15_days_to_1_month(BigDecimal r0610_15_days_to_1_month) {
+		this.r0610_15_days_to_1_month = r0610_15_days_to_1_month;
+	}
+	public BigDecimal getR0610_1_to_2_months() {
+		return r0610_1_to_2_months;
+	}
+	public void setR0610_1_to_2_months(BigDecimal r0610_1_to_2_months) {
+		this.r0610_1_to_2_months = r0610_1_to_2_months;
+	}
+	public BigDecimal getR0610_2_to_3_months() {
+		return r0610_2_to_3_months;
+	}
+	public void setR0610_2_to_3_months(BigDecimal r0610_2_to_3_months) {
+		this.r0610_2_to_3_months = r0610_2_to_3_months;
+	}
+	public BigDecimal getR0610_3_to_6_months() {
+		return r0610_3_to_6_months;
+	}
+	public void setR0610_3_to_6_months(BigDecimal r0610_3_to_6_months) {
+		this.r0610_3_to_6_months = r0610_3_to_6_months;
+	}
+	public BigDecimal getR0610_6_to_12_months() {
+		return r0610_6_to_12_months;
+	}
+	public void setR0610_6_to_12_months(BigDecimal r0610_6_to_12_months) {
+		this.r0610_6_to_12_months = r0610_6_to_12_months;
+	}
+	public BigDecimal getR0610_1_to_3_years() {
+		return r0610_1_to_3_years;
+	}
+	public void setR0610_1_to_3_years(BigDecimal r0610_1_to_3_years) {
+		this.r0610_1_to_3_years = r0610_1_to_3_years;
+	}
+	public BigDecimal getR0610_3_to_5_years() {
+		return r0610_3_to_5_years;
+	}
+	public void setR0610_3_to_5_years(BigDecimal r0610_3_to_5_years) {
+		this.r0610_3_to_5_years = r0610_3_to_5_years;
+	}
+	public BigDecimal getR0610_greater_than_5_years() {
+		return r0610_greater_than_5_years;
+	}
+	public void setR0610_greater_than_5_years(BigDecimal r0610_greater_than_5_years) {
+		this.r0610_greater_than_5_years = r0610_greater_than_5_years;
+	}
+	public BigDecimal getR0610_total() {
+		return r0610_total;
+	}
+	public void setR0610_total(BigDecimal r0610_total) {
+		this.r0610_total = r0610_total;
+	}
+	public String getR0620_product() {
+		return r0620_product;
+	}
+	public void setR0620_product(String r0620_product) {
+		this.r0620_product = r0620_product;
+	}
+	public BigDecimal getR0620_overdue() {
+		return r0620_overdue;
+	}
+	public void setR0620_overdue(BigDecimal r0620_overdue) {
+		this.r0620_overdue = r0620_overdue;
+	}
+	public BigDecimal getR0620_overdraft() {
+		return r0620_overdraft;
+	}
+	public void setR0620_overdraft(BigDecimal r0620_overdraft) {
+		this.r0620_overdraft = r0620_overdraft;
+	}
+	public BigDecimal getR0620_0_to_7_days() {
+		return r0620_0_to_7_days;
+	}
+	public void setR0620_0_to_7_days(BigDecimal r0620_0_to_7_days) {
+		this.r0620_0_to_7_days = r0620_0_to_7_days;
+	}
+	public BigDecimal getR0620_8_to_14_days() {
+		return r0620_8_to_14_days;
+	}
+	public void setR0620_8_to_14_days(BigDecimal r0620_8_to_14_days) {
+		this.r0620_8_to_14_days = r0620_8_to_14_days;
+	}
+	public BigDecimal getR0620_15_days_to_1_month() {
+		return r0620_15_days_to_1_month;
+	}
+	public void setR0620_15_days_to_1_month(BigDecimal r0620_15_days_to_1_month) {
+		this.r0620_15_days_to_1_month = r0620_15_days_to_1_month;
+	}
+	public BigDecimal getR0620_1_to_2_months() {
+		return r0620_1_to_2_months;
+	}
+	public void setR0620_1_to_2_months(BigDecimal r0620_1_to_2_months) {
+		this.r0620_1_to_2_months = r0620_1_to_2_months;
+	}
+	public BigDecimal getR0620_2_to_3_months() {
+		return r0620_2_to_3_months;
+	}
+	public void setR0620_2_to_3_months(BigDecimal r0620_2_to_3_months) {
+		this.r0620_2_to_3_months = r0620_2_to_3_months;
+	}
+	public BigDecimal getR0620_3_to_6_months() {
+		return r0620_3_to_6_months;
+	}
+	public void setR0620_3_to_6_months(BigDecimal r0620_3_to_6_months) {
+		this.r0620_3_to_6_months = r0620_3_to_6_months;
+	}
+	public BigDecimal getR0620_6_to_12_months() {
+		return r0620_6_to_12_months;
+	}
+	public void setR0620_6_to_12_months(BigDecimal r0620_6_to_12_months) {
+		this.r0620_6_to_12_months = r0620_6_to_12_months;
+	}
+	public BigDecimal getR0620_1_to_3_years() {
+		return r0620_1_to_3_years;
+	}
+	public void setR0620_1_to_3_years(BigDecimal r0620_1_to_3_years) {
+		this.r0620_1_to_3_years = r0620_1_to_3_years;
+	}
+	public BigDecimal getR0620_3_to_5_years() {
+		return r0620_3_to_5_years;
+	}
+	public void setR0620_3_to_5_years(BigDecimal r0620_3_to_5_years) {
+		this.r0620_3_to_5_years = r0620_3_to_5_years;
+	}
+	public BigDecimal getR0620_greater_than_5_years() {
+		return r0620_greater_than_5_years;
+	}
+	public void setR0620_greater_than_5_years(BigDecimal r0620_greater_than_5_years) {
+		this.r0620_greater_than_5_years = r0620_greater_than_5_years;
+	}
+	public BigDecimal getR0620_total() {
+		return r0620_total;
+	}
+	public void setR0620_total(BigDecimal r0620_total) {
+		this.r0620_total = r0620_total;
+	}
 	
 	
 	public CBUAE_BRF2_7_Summary_Entity() {
